@@ -12,6 +12,17 @@ fs.mkdirSync(OUT, { recursive: true })
 
 const b = await chromium.launch()
 const ctx = await b.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, locale: 'es-MX', timezoneId: 'Europe/Paris' })
+// Opcional: FONT_CSS="url|Nombre" para probar otra tipografía en las capturas.
+if (process.env.FONT_CSS) {
+  const [src, fam] = process.env.FONT_CSS.split('|')
+  await ctx.addInitScript(([src, fam]) => {
+    document.addEventListener('DOMContentLoaded', () => {
+      const st = document.createElement('style')
+      st.textContent = `@font-face{font-family:'${fam}';src:url(${src}) format('woff2');font-weight:100 900}:root{--font-sans:'${fam}',sans-serif}body{font-family:'${fam}',sans-serif}`
+      document.head.appendChild(st)
+    })
+  }, [src, fam])
+}
 const p = await ctx.newPage()
 const errors = []
 p.on('pageerror', (e) => errors.push(e.message))

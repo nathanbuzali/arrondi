@@ -5,6 +5,7 @@ import { parseAmount } from '../lib/money'
 import { addDays, relativeDay } from '../lib/dates'
 import { addTx, deleteTx, rankCategoriesByUse, repeatTx, restoreTx, updateTx } from '../lib/tx'
 import { useCategories, useMoney, usePaymentMethods, useSetting, useToday } from '../lib/hooks'
+import { haptic } from '../lib/haptics'
 import { Chip, Icon, PrimaryButton, Sheet, useToast } from './ui'
 
 /** Convierte céntimos a lo que se ve en el teclado ("4,5" → "4,50"). */
@@ -67,6 +68,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
   const canSave = cents > 0 && !!categoryId
 
   const press = (k: string) => {
+    haptic()
     if (k === 'del') return setTyped((s) => s.slice(0, -1))
     setTyped((s) => {
       if (k === ',') return s.includes(',') ? s : (s || '0') + ','
@@ -80,6 +82,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
 
   const save = async () => {
     if (!canSave || !categoryId) return
+    haptic('success')
     const input = { kind, amount: cents, currency: 'EUR' as const, categoryId, note, date, paymentMethodId: effectivePm, isFixed }
     const cat = cats.find((c) => c.id === categoryId)
     if (editing) {
@@ -95,6 +98,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
 
   const remove = async () => {
     if (!editing) return
+    haptic('warning')
     const t = await deleteTx(editing.id)
     onClose()
     if (t) toast('Movimiento borrado', () => restoreTx(t))
@@ -102,6 +106,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
 
   const repeat = async () => {
     if (!editing) return
+    haptic('success')
     const t = await repeatTx(editing, today)
     onClose()
     toast(`Repetido hoy · ${money(t.amount)}`, () => void deleteTx(t.id))
@@ -114,38 +119,37 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
     <Sheet open={open} onClose={onClose} label={editing ? 'Editar movimiento' : 'Registrar movimiento'}>
       {/* Encabezado: gasto / ingreso */}
       <div className="flex items-center justify-between px-4 pt-2">
-        <div className="relative grid grid-cols-2 rounded-full p-1 bg-[var(--track)]" role="tablist" aria-label="Tipo">
-          <span aria-hidden className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[var(--glass-strong)] shadow-[inset_0_1px_0_var(--glass-hi),0_2px_8px_-2px_rgba(0,0,0,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ transform: kind === 'income' ? 'translateX(100%)' : 'none' }} />
+        <div className="flex rounded-full border border-line p-1 bg-card" role="tablist" aria-label="Tipo">
           {(['expense', 'income'] as const).map((k) => (
             <button
               key={k}
               role="tab"
               aria-selected={kind === k}
               onClick={() => {
+                haptic()
                 setKind(k)
                 if (cats.find((c) => c.id === categoryId)?.kind !== k) setCategoryId(null)
               }}
-              className={`relative h-10 px-5 rounded-full text-[15px] font-semibold transition-colors ${kind === k ? 'text-ink' : 'text-soft'}`}
+              className={`h-10 px-5 rounded-full text-[15px] font-medium ${kind === k ? 'bg-ink text-bg' : 'text-soft'}`}
             >
               {k === 'expense' ? 'Gasto' : 'Ingreso'}
             </button>
           ))}
         </div>
-        <button onClick={onClose} aria-label="Cerrar" className="glass press h-11 w-11 rounded-full grid place-items-center text-soft">
+        <button onClick={onClose} aria-label="Cerrar" className="h-11 w-11 grid place-items-center text-soft">
           <Icon.close />
         </button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-2">
         {/* Monto */}
-        <div className="relative isolate px-6 pt-6 flex items-end justify-between gap-3" aria-live="polite">
-          <div className="status-glow" style={{ background: kind === 'income' ? 'var(--ok)' : 'var(--acc)', width: 240, height: 120, left: 0, top: 10, opacity: typed ? 0.32 : 0.12 }} />
-          <div className={`display tnum leading-[0.9] flex items-start transition-opacity ${typed ? '' : 'opacity-25'}`} style={kind === 'income' && typed ? { color: 'var(--ok)' } : undefined}>
-            <span className="text-[36px] mt-2 mr-1 opacity-50">{kind === 'income' ? '+€' : '€'}</span>
-            <span className={intShown.length > 4 ? 'text-[66px]' : 'text-[84px]'}>{intShown || '0'}</span>
-            {decShown !== undefined && <span className="text-[36px] self-end mb-2 opacity-50">,{decShown}</span>}
+        <div className="px-6 pt-5 flex items-end justify-between gap-3" aria-live="polite">
+          <div className={`tnum font-semibold tracking-[-0.045em] leading-none ${typed ? 'text-ink' : 'text-line'}`}>
+            <span className="text-[34px] align-top text-soft mr-1">{kind === 'income' ? '+€' : '€'}</span>
+            <span className="text-[68px]">{intShown || '0'}</span>
+            {decShown !== undefined && <span className="text-[34px] text-soft">,{decShown}</span>}
           </div>
-          <span className="glass mb-3 h-9 px-3.5 grid place-items-center rounded-full text-[13px] font-semibold tracking-[0.04em] text-soft" title="Más monedas en la Fase 3">
+          <span className="mb-2 h-9 px-3 grid place-items-center rounded-full border border-line text-[14px] font-medium text-soft" title="Más monedas en la Fase 3">
             EUR
           </span>
         </div>
@@ -155,7 +159,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
           <p className="label-up px-6 mb-2">Categoría</p>
           <div className="grid grid-flow-col grid-rows-2 auto-cols-max gap-2 overflow-x-auto px-6 pb-1 [scrollbar-width:none]">
             {visibleCats.map((c) => (
-              <Chip key={c.id} active={categoryId === c.id} onClick={() => setCategoryId(c.id)}>
+              <Chip key={c.id} active={categoryId === c.id} onClick={() => { haptic(); setCategoryId(c.id) }}>
                 <span className="mr-1.5" aria-hidden>{c.emoji}</span>
                 {c.name}
               </Chip>
@@ -176,7 +180,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder={kind === 'expense' ? 'Ej. Café Ten Belles' : 'Ej. Depósito de enero'}
-                  className="field mt-1.5 w-full h-12 rounded-2xl px-4"
+                  className="mt-1.5 w-full h-12 rounded-xl border border-line bg-card px-4 outline-none focus:border-acc"
                   enterKeyHint="done"
                 />
               </label>
@@ -191,7 +195,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
                     value={date}
                     max={addDays(today, 366)}
                     onChange={(e) => e.target.value && setDate(e.target.value)}
-                    className="field h-11 flex-1 min-w-0 rounded-full px-3"
+                    className="h-11 flex-1 min-w-0 rounded-full border border-line bg-card px-3"
                   />
                 </div>
               </div>
@@ -216,10 +220,10 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
               )}
               {editing && (
                 <div className="flex gap-2 pt-1">
-                  <button onClick={repeat} className="glass press h-12 flex-1 rounded-full flex items-center justify-center gap-2 text-[15px] font-medium">
+                  <button onClick={repeat} className="h-12 flex-1 rounded-xl border border-line flex items-center justify-center gap-2 text-[15px]">
                     <Icon.repeat /> Repetir hoy
                   </button>
-                  <button onClick={remove} className="glass press h-12 flex-1 rounded-full text-bad text-[15px] font-medium">
+                  <button onClick={remove} className="h-12 flex-1 rounded-xl border border-line text-bad text-[15px]">
                     Borrar
                   </button>
                 </div>
@@ -230,20 +234,20 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
       </div>
 
       {/* Teclado numérico propio: siempre abierto, grande, con coma */}
-      <div className="px-3 pt-3">
-        <div className="grid grid-cols-3 gap-1.5">
+      <div className="px-3 pt-2 border-t border-line bg-bg">
+        <div className="grid grid-cols-3 gap-1">
           {keys.map((k) => (
             <button
               key={k}
               onClick={() => press(k)}
               aria-label={k === 'del' ? 'Borrar último número' : k === ',' ? 'Coma decimal' : k}
-              className="key press h-[54px] rounded-[18px] text-[27px] font-[450] tnum grid place-items-center"
+              className="h-[52px] rounded-xl text-[26px] font-medium tnum grid place-items-center active:bg-line"
             >
               {k === 'del' ? <Icon.del /> : k}
             </button>
           ))}
         </div>
-        <div className="px-0.5 pt-3 pb-3">
+        <div className="px-1 pt-2 pb-3">
           <PrimaryButton onClick={save} disabled={!canSave}>
             {!cents ? 'Escribe el monto' : !categoryId ? 'Elige una categoría' : editing ? 'Guardar cambios' : `Guardar ${money(cents)}`}
           </PrimaryButton>

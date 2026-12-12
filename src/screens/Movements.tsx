@@ -49,14 +49,14 @@ export function Movements({ onHelp, onEdit, initialCategory }: { onHelp: () => v
 
   const tot = totals(filtered)
   const activeFilters = [month, cat, pm, fixed].filter((v) => v !== 'all').length
-  const sel = 'field h-11 w-full rounded-full px-4 text-[15px]'
+  const sel = 'h-11 w-full rounded-xl border border-line bg-card px-3 text-ink'
 
   return (
     <div className="pb-36">
       <ScreenHeader title="Movimientos" onHelp={onHelp} />
 
       <div className="px-6 mt-4">
-        <label className="glass flex items-center gap-2.5 h-12 rounded-full px-4 focus-within:ring-4 focus-within:ring-[color-mix(in_srgb,var(--acc)_16%,transparent)]">
+        <label className="flex items-center gap-2 h-12 rounded-xl border border-line bg-card px-3 focus-within:border-acc">
           <span className="text-soft"><Icon.search /></span>
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar en notas y categorías" className="flex-1 bg-transparent outline-none min-w-0" type="search" enterKeyHint="search" />
         </label>
@@ -97,15 +97,12 @@ export function Movements({ onHelp, onEdit, initialCategory }: { onHelp: () => v
       </div>
 
       {filtered.length > 0 && (
-        <div className="mx-6 mt-7 flex justify-between items-end">
-          <div>
-            <p className="label-up">Total gastado</p>
-            <p className="display tnum text-[44px] leading-none mt-2">{money(tot.expense)}</p>
-          </div>
-          <div className="text-right pb-1">
-            <p className="text-[13px] text-soft">{tot.count} {tot.count === 1 ? 'movimiento' : 'movimientos'}</p>
-            {tot.income > 0 && <p className="tnum text-[14px] font-semibold text-ok mt-0.5">+{money(tot.income)}</p>}
-          </div>
+        <div className="mx-6 mt-5 flex justify-between items-baseline border-b border-ink pb-2">
+          <span className="text-[14px] text-soft">{tot.count} {tot.count === 1 ? 'movimiento' : 'movimientos'}</span>
+          <span className="tnum text-[15px]">
+            <span className="font-semibold">{money(tot.expense)}</span>
+            {tot.income > 0 && <span className="text-ok"> · +{money(tot.income)}</span>}
+          </span>
         </div>
       )}
 
@@ -115,16 +112,16 @@ export function Movements({ onHelp, onEdit, initialCategory }: { onHelp: () => v
           : <Empty emoji="🔍" title="Nada coincide" text="Prueba con otra palabra o quita los filtros." />
       )}
 
-      <div className="px-4">
+      <div className="px-6">
         {groups.map(([date, list]) => {
           const dayExp = list.filter((t) => t.kind === 'expense').reduce((s, t) => s + t.eurAmount, 0)
           return (
-            <section key={date} className="mt-6">
-              <div className="flex justify-between items-baseline px-2 pb-2.5">
-                <h3 className="serif text-[22px] leading-none first-letter:uppercase">{relativeDay(date, today)}</h3>
+            <section key={date} className="mt-5">
+              <div className="flex justify-between items-baseline pb-1.5">
+                <h3 className="text-[14px] font-semibold">{relativeDay(date, today)}</h3>
                 {dayExp > 0 && <span className="tnum text-[13px] text-soft">{money(dayExp)}</span>}
               </div>
-              <div className="glass rounded-[24px] rows overflow-hidden">
+              <div className="border-t border-line">
                 {list.map((t) => <TxRow key={t.id} t={t} cat={catOf(t.categoryId)} pm={pmOf(t.paymentMethodId)} onClick={() => onEdit(t)} />)}
               </div>
             </section>

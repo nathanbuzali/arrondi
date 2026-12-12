@@ -6,7 +6,7 @@ La especificación completa (fases 0–6, reglas de dinero, criterios de aceptac
 
 ## Stack
 Vite + React 19 + TypeScript, Tailwind v4 (`@tailwindcss/vite`), Dexie (IndexedDB), vite-plugin-pwa (`registerType: 'prompt'`), Vitest + fake-indexeddb.
-Fuentes incluidas en `src/assets/fonts/` (Inter Variable + Instrument Serif, subconjunto latin; Inter Tight solo para generar íconos). Hosting: GitHub Pages vía `.github/workflows/deploy.yml` (BASE_PATH = /<repo>/).
+Fuente Figtree incluida en `src/assets/fonts/` (alternativa libre a Airbnb Cereal, que es privada y no se puede incluir; solo latin). Inter Tight solo se usa para generar íconos. Hosting: GitHub Pages vía `.github/workflows/deploy.yml` (BASE_PATH = /<repo>/).
 
 ## Reglas que no se rompen
 - Dinero SIEMPRE en enteros (céntimos). Redondeo bancario (`roundHalfEven`). Cada Tx guarda monto original, moneda, eurAmount, tasa, fecha y fuente de tasa.
@@ -14,7 +14,8 @@ Fuentes incluidas en `src/assets/fonts/` (Inter Variable + Instrument Serif, sub
 - Nada de servidor, login, analíticas, ni números de tarjeta.
 - Nunca actualizar la app sola: aviso "Hay una versión nueva — Actualizar".
 - Inputs ≥16px, botones ≥44px, safe areas, `prefers-reduced-motion`.
-- Diseño: dirección A "Bleu Klein" en vidrio líquido (papel #F3F1EC, tinta #0E0E10, acento #1F3BD6; oscuro #09090B / #5F78FF). Fuentes: Inter Variable (eje opsz) + Instrument Serif itálica para títulos. Clases en index.css: glass, glass-strong, liquid, display, serif, label-up, field, key, track/fill, status-glow. Colores verde/ámbar/rojo solo para estado.
+- Diseño: dirección A "Bleu Klein", plana (papel #F6F4EF, tinta #111, acento #1F3BD6; oscuro #0F0F10 / #6F86FF). Nathan probó un rediseño "vidrio líquido" con serif y NO le gustó: no volver a eso sin preguntarle. Colores verde/ámbar/rojo solo para estado.
+- Vibración: `src/lib/haptics.ts` (`haptic()`); en iPhone usa el truco del interruptor nativo de iOS 18+, en Android navigator.vibrate. Se apaga en Más → Vibración.
 
 ## Estructura
 - `src/lib/money.ts` parseo/formato/conversión · `dates.ts` · `tx.ts` operaciones · `backup.ts` · `csv.ts` · `seed.ts` (categorías, formas de pago, fechas del intercambio)
