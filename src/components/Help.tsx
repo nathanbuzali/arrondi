@@ -101,7 +101,7 @@ export function HelpSheet({ topic, onClose }: { topic: HelpTopic | null; onClose
           <p className="label-up">Ayuda</p>
           <h2 className="text-[26px] font-semibold tracking-[-0.02em] mt-1">{h.title}</h2>
           {h.body}
-          <button onClick={onClose} className="mt-8 h-12 w-full rounded-2xl border border-line text-[16px]">Entendido</button>
+          <button onClick={onClose} className="mt-8 h-12 w-full glass press rounded-full text-[16px]">Entendido</button>
         </div>
       )}
     </Sheet>

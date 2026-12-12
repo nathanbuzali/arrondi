@@ -20,10 +20,10 @@ function UpdateBanner() {
   if (!needRefresh) return null
   return (
     <div className="fixed inset-x-0 top-0 z-50 pt-safe px-4 anim-fade">
-      <div className="mt-2 flex items-center gap-3 rounded-2xl bg-ink text-bg pl-4 pr-2 py-2 shadow-lg">
-        <span className="flex-1 text-[15px]">Hay una versión nueva</span>
+      <div className="glass-dark mt-2 mx-auto max-w-md flex items-center gap-2 rounded-full pl-5 pr-1.5 py-1.5 anim-toast">
+        <span className="flex-1 text-[15px] font-medium">✨ Hay una versión nueva</span>
         <button onClick={() => setNeedRefresh(false)} className="h-10 px-3 text-[14px] opacity-70">Luego</button>
-        <button onClick={() => updateServiceWorker(true)} className="h-10 px-4 rounded-xl bg-acc text-acc-ink font-semibold text-[15px]">Actualizar</button>
+        <button onClick={() => updateServiceWorker(true)} className="liquid press h-10 px-4 rounded-full font-semibold text-[14px]">Actualizar</button>
       </div>
     </div>
   )
@@ -62,7 +62,7 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  const tabs: { id: Tab; label: string; icon: () => React.ReactNode }[] = [
+  const tabs: { id: Tab; label: string; icon: (p: { bold?: boolean }) => React.ReactNode }[] = [
     { id: 'home', label: 'Inicio', icon: Icon.home },
     { id: 'movements', label: 'Movimientos', icon: Icon.list },
     { id: 'trips', label: 'Viajes', icon: Icon.trip },
@@ -79,14 +79,15 @@ export default function App() {
         {tab === 'more' && <More key={moreKey} initialPage={morePage} onHelp={() => setHelp('more')} onHelpTopic={setHelp} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 bg-bg/95 backdrop-blur border-t border-line pb-safe" aria-label="Navegación principal">
-        <div className="mx-auto max-w-[520px] grid grid-cols-5 items-start h-[64px]">
+      {/* Barra flotante de vidrio líquido */}
+      <nav className="fixed inset-x-0 z-30 px-4 pointer-events-none" style={{ bottom: 'max(calc(env(safe-area-inset-bottom) - 6px), 12px)' }} aria-label="Navegación principal">
+        <div className="glass-strong mx-auto max-w-[520px] grid grid-cols-5 items-center h-[70px] rounded-full p-1.5 pointer-events-auto">
           {tabs.slice(0, 2).map((t) => <TabButton key={t.id} {...t} active={tab === t.id} onClick={() => go(t.id)} />)}
           <div className="grid place-items-center">
             <button
               onClick={() => setSheet({ open: true, editing: null })}
               aria-label="Registrar gasto o ingreso"
-              className="-mt-6 h-[64px] w-[64px] rounded-full bg-acc text-acc-ink grid place-items-center shadow-[0_8px_24px_rgba(31,59,214,0.35)] active:scale-95 transition-transform"
+              className="liquid press h-[58px] w-[58px] rounded-full grid place-items-center"
             >
               <Icon.plus />
             </button>
@@ -101,10 +102,14 @@ export default function App() {
   )
 }
 
-function TabButton({ label, icon: I, active, onClick }: { label: string; icon: () => React.ReactNode; active: boolean; onClick: () => void }) {
+function TabButton({ label, icon: I, active, onClick }: { label: string; icon: (p: { bold?: boolean }) => React.ReactNode; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} aria-current={active ? 'page' : undefined} className={`h-[64px] flex flex-col items-center justify-center gap-1 text-[11px] ${active ? 'text-ink font-semibold' : 'text-soft'}`}>
-      <I />
+    <button
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      className={`press relative h-full rounded-full flex flex-col items-center justify-center gap-[3px] text-[10.5px] tracking-[0.01em] transition-colors ${active ? 'text-acc font-semibold bg-[var(--track)]' : 'text-soft font-medium'}`}
+    >
+      <I bold={active} />
       {label}
     </button>
   )

@@ -4,23 +4,35 @@ import { longDay, monthKey, MONTHS, shortDate } from '../lib/dates'
 import { totals, isBeforeParis } from '../lib/tx'
 import { daily, diffDays, monthBase, monthPeriod, pendingCarry, semester, isExternal, type Daily, type Status } from '../lib/budget'
 import { useBudget, useBudgetCtx, useCategories, useMoney, usePaymentMethods, useSetting, useToday } from '../lib/hooks'
-import { Empty, HelpButton, Sheet, useToast } from '../components/ui'
+import { Empty, HelpButton, Icon, SecondaryButton, Sheet, useCountUp, useToast } from '../components/ui'
 import { TxRow } from '../components/TxRow'
 
 const DAY = 86_400_000
 const STATUS: Record<Status, { label: string; color: string }> = {
-  ok: { label: 'vas bien', color: 'var(--ok)' },
-  tight: { label: 'vas justo', color: 'var(--warn)' },
-  over: { label: 'te pasaste', color: 'var(--bad)' },
+  ok: { label: 'Vas bien', color: 'var(--ok)' },
+  tight: { label: 'Vas justo', color: 'var(--warn)' },
+  over: { label: 'Te pasaste', color: 'var(--bad)' },
 }
 
-/** Número grande con los decimales más chicos (sirve para formato mexicano y europeo). */
-function BigMoney({ text, size = 76, color }: { text: string; size?: number; color?: string }) {
+/** Saludo parisino según la hora del teléfono. */
+function greeting(): string {
+  const h = new Date().getHours()
+  return h >= 5 && h < 18 ? 'Bonjour' : 'Bonsoir'
+}
+
+/** Número protagonista: cuenta hasta su valor; el símbolo y los decimales van más chicos. */
+function HeroMoney({ cents, money, color }: { cents: number; money: (c: number) => string; color?: string }) {
+  const v = useCountUp(cents)
+  const text = money(v)
   const [, ent, dec, tail] = text.match(/^(.*?)([.,]\d{2})(\D*)$/) ?? ['', text, '', '']
+  const sym = ent.match(/^[^\d]*/)?.[0] ?? ''
+  const digits = ent.slice(sym.length)
+  const size = digits.length <= 3 ? 124 : digits.length <= 5 ? 104 : digits.length <= 6 ? 92 : 78
   return (
-    <span className="tnum font-semibold tracking-[-0.045em] leading-[0.95]" style={{ color }}>
-      <span style={{ fontSize: size }}>{ent}</span>
-      <span className="opacity-60" style={{ fontSize: size * 0.45 }}>{dec}{tail}</span>
+    <span className="display tnum leading-[0.86] inline-flex items-start" style={{ color }} aria-hidden>
+      {sym && <span className="opacity-45 mr-1" style={{ fontSize: size * 0.4, marginTop: size * 0.1 }}>{sym.trim()}</span>}
+      <span style={{ fontSize: size }}>{digits}</span>
+      <span className="opacity-40 self-end" style={{ fontSize: size * 0.34, marginBottom: size * 0.07 }}>{dec}{tail}</span>
     </span>
   )
 }
@@ -28,10 +40,10 @@ function BigMoney({ text, size = 76, color }: { text: string; size?: number; col
 function Bar({ value, marker, thin }: { value: number; marker?: number; thin?: boolean }) {
   const pct = Math.max(0, Math.min(1, value)) * 100
   return (
-    <div className={`relative ${thin ? 'h-1' : 'h-2'} rounded-full bg-line mt-2.5`} role="presentation">
-      <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${pct}%`, background: value > 1 ? 'var(--bad)' : 'var(--acc)' }} />
+    <div className={`track relative ${thin ? 'h-[6px]' : 'h-[10px]'} rounded-full mt-3`} role="presentation">
+      <div className={`absolute inset-y-0 left-0 rounded-full ${value > 1 ? 'fill-bad' : 'fill'}`} style={{ width: `${Math.max(pct, value > 0 ? 3 : 0)}%`, transition: 'width 700ms cubic-bezier(0.16,1,0.3,1)' }} />
       {marker !== undefined && (
-        <div className="absolute -top-[5px] -bottom-[5px] w-[2px] bg-ink" style={{ left: `calc(${Math.min(1, marker) * 100}% - 1px)` }} title="Dónde deberías ir hoy" />
+        <div className="absolute -top-[6px] -bottom-[6px] w-[3px] rounded-full bg-ink ring-2 ring-[var(--bg)]" style={{ left: `calc(${Math.min(1, marker) * 100}% - 1.5px)` }} title="Dónde deberías ir hoy" />
       )}
     </div>
   )
@@ -69,143 +81,167 @@ export function Home({ onHelp, onEdit, onGoBackup, onGoMovements, onGoBudget }: 
   const catOf = (id: string) => cats.find((c) => c.id === id)
   const pmOf = (id?: string) => pms.find((p) => p.id === id)
   const monthName = MONTHS[Number(mk.slice(5)) - 1]
+  const glow = d ? STATUS[d.status].color : 'var(--acc)'
+  const short = (c: number) => money(c, 'EUR', { decimals: false })
 
   return (
-    <div className="pb-36">
+    <div className="pb-40">
+      {/* ---------- Encabezado editorial ---------- */}
       <header className="pt-safe px-6 flex items-start justify-between">
-        <div className="pt-2">
-          <p className="text-[16px] font-medium">{longDay(today)}</p>
-          <p className="text-[14px] text-soft mt-0.5">
+        <div className="pt-4 anim-rise">
+          <p className="label-up">{longDay(today)}</p>
+          <p className="serif text-[40px] leading-none mt-2.5">{greeting()}.</p>
+          <p className="text-[15px] text-soft mt-2">
             {preParis
-              ? `Faltan ${daysToParis} ${daysToParis === 1 ? 'día' : 'días'} para París ✈️`
-              : d ? `Día ${d.daysElapsed} de ${d.period.days} de ${monthName} · París` : 'París'}
+              ? <>Faltan <b className="text-ink font-semibold tnum">{daysToParis}</b> {daysToParis === 1 ? 'día' : 'días'} para París</>
+              : d ? <>Día <b className="text-ink font-semibold tnum">{d.daysElapsed}</b> de {d.period.days} de {monthName} · París</> : 'París'}
           </p>
         </div>
-        <div className="pt-2"><HelpButton onClick={onHelp} /></div>
+        <div className="pt-4"><HelpButton onClick={onHelp} /></div>
       </header>
 
       {/* ---------- El protagonista ---------- */}
-      {d ? (
-        <section className="px-6 mt-8">
-          <button onClick={() => setExplain(true)} className="text-left block w-full" aria-label={`Disponible hoy: ${money(d.available)}. Toca para ver cómo se calcula.`}>
-            <p className="label-up">{d.available < 0 ? 'Hoy' : 'Disponible hoy'}</p>
-            {d.available < 0 ? (
-              <p className="mt-2">
-                <span className="block text-[22px] font-medium" style={{ color: STATUS.over.color }}>Te pasaste por</span>
-                <BigMoney text={money(-d.available)} color={STATUS.over.color} />
-              </p>
+      <section className="relative px-6 mt-10 isolate">
+        <div className="status-glow" style={{ background: glow, width: 300, height: 190, left: -30, top: 0 }} />
+        {d ? (
+          <button onClick={() => setExplain(true)} className="text-left block w-full anim-rise" aria-label={`${d.available < 0 ? 'Te pasaste por' : 'Disponible hoy'} ${money(Math.abs(d.available))}. Toca para ver cómo se calcula.`}>
+            <p className="label-up">{d.available < 0 ? 'Hoy te pasaste por' : 'Disponible hoy'}</p>
+            <p className="mt-3"><HeroMoney cents={Math.abs(d.available)} money={money} color={d.status === 'ok' ? undefined : STATUS[d.status].color} /></p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <span className="glass rounded-full h-9 pl-3 pr-3.5 inline-flex items-center gap-2 text-[14px] font-medium">
+                <span className="h-2 w-2 rounded-full" style={{ background: STATUS[d.status].color, boxShadow: `0 0 10px ${STATUS[d.status].color}` }} />
+                {STATUS[d.status].label}
+              </span>
+              <span className="glass rounded-full h-9 px-3.5 inline-flex items-center text-[14px] text-soft">
+                Hoy llevas&nbsp;<b className="text-ink font-semibold tnum">{money(d.spentToday)}</b>
+              </span>
+              <span className="text-[14px] text-acc font-medium inline-flex items-center gap-0.5 ml-1">Cómo se calcula <Icon.chevron /></span>
+            </div>
+          </button>
+        ) : preParis ? (
+          <div className="anim-rise">
+            <p className="label-up">Gastado antes de París</p>
+            <p className="mt-3"><HeroMoney cents={beforeOwn + beforeOthers} money={money} /></p>
+            {beforeOthers > 0 ? (
+              <div className="mt-5 flex flex-wrap gap-2">
+                <span className="glass rounded-full h-9 px-3.5 inline-flex items-center text-[14px] text-soft">Tu dinero&nbsp;<b className="text-ink font-semibold tnum">{short(beforeOwn)}</b></span>
+                <span className="glass rounded-full h-9 px-3.5 inline-flex items-center text-[14px] text-soft">Tus papás&nbsp;<b className="text-ink font-semibold tnum">{short(beforeOthers)}</b></span>
+              </div>
             ) : (
-              <p className="mt-2"><BigMoney text={money(d.available)} color={d.status === 'tight' ? STATUS.tight.color : undefined} /></p>
+              <p className="text-[15px] text-soft mt-4">{before.length} {before.length === 1 ? 'gasto' : 'gastos'} para el viaje</p>
             )}
-            <p className="text-[15px] text-soft mt-3">
-              <span style={{ color: STATUS[d.status].color }} className="font-medium">● {STATUS[d.status].label}</span>
-              {' · '}hoy llevas {money(d.spentToday)} <span className="text-acc">· ¿cómo se calcula?</span>
-            </p>
-          </button>
-        </section>
-      ) : preParis ? (
-        <section className="px-6 mt-8">
-          <p className="label-up">Gastado antes de París</p>
-          <p className="mt-2"><BigMoney text={money(beforeOwn + beforeOthers)} /></p>
-          <p className="text-[15px] text-soft mt-3">
-            {beforeOthers > 0 ? `De tu dinero: ${money(beforeOwn)} · pagado por tus papás: ${money(beforeOthers)}` : `${before.length} ${before.length === 1 ? 'gasto' : 'gastos'} para el viaje`}
-          </p>
-        </section>
-      ) : (
-        <section className="px-6 mt-8">
-          <p className="label-up">Gastado en {monthName}</p>
-          <p className="mt-2"><BigMoney text={money(m.expense)} /></p>
-        </section>
-      )}
-
-      {/* ---------- Sin presupuesto: invitación ---------- */}
-      {!cfg.monthlyVariable && (
-        <button onClick={onGoBudget} className="mx-6 mt-6 w-[calc(100%-3rem)] text-left rounded-2xl bg-acc text-acc-ink px-5 py-4 active:opacity-85">
-          <p className="text-[16px] font-semibold">Configura tu presupuesto →</p>
-          <p className="text-[14px] opacity-85 mt-0.5">Con él, la app te dice cuánto puedes gastar hoy sin arruinar el mes.</p>
-        </button>
-      )}
-
-      {/* ---------- Vista previa antes de llegar ---------- */}
-      {preParis && cfg.monthlyVariable > 0 && firstPeriod && (
-        <button onClick={onGoBudget} className="mx-6 mt-6 w-[calc(100%-3rem)] text-left rounded-2xl border border-line bg-card px-4 py-4 active:bg-line/40">
-          <p className="label-up">Tu presupuesto arranca el {shortDate(cfg.start).slice(0, 5)}</p>
-          <p className="text-[16px] mt-1.5">
-            <span className="tnum font-semibold">{money(monthBase(firstPeriod.month, cfg))}</span> para {MONTHS[Number(firstPeriod.month.slice(5)) - 1]} ({firstPeriod.days} días)
-          </p>
-          <p className="text-[14px] text-soft mt-0.5">
-            Unos <span className="tnum">{money(Math.round(monthBase(firstPeriod.month, cfg) / firstPeriod.days))}</span> al día para lo de diario.
-          </p>
-        </button>
-      )}
-
-      {/* ---------- ¿Qué hago con lo que sobró? ---------- */}
-      {carry && (
-        <div className="mx-6 mt-6 rounded-2xl border border-line bg-card p-4">
-          <p className="text-[16px]">🎉 En {MONTHS[Number(carry.month.slice(5)) - 1]} te sobraron <b className="tnum">{money(carry.amount)}</b>. ¿Qué hacemos?</p>
-          <div className="flex gap-2 mt-3">
-            <button className="h-11 flex-1 rounded-xl bg-ink text-bg text-[15px]" onClick={async () => { await setCfg({ carry: { ...cfg.carry, [carry.month]: 'next' } }); toast('Lo sumé a este mes ✓') }}>
-              Pasarlo a este mes
-            </button>
-            <button className="h-11 flex-1 rounded-xl border border-line text-[15px]" onClick={async () => { await setCfg({ carry: { ...cfg.carry, [carry.month]: 'cushion' } }); toast('Guardado en tu colchón ✓') }}>
-              Al colchón
-            </button>
           </div>
-        </div>
-      )}
+        ) : (
+          <div className="anim-rise">
+            <p className="label-up">Gastado en {monthName}</p>
+            <p className="mt-3"><HeroMoney cents={m.expense} money={money} /></p>
+          </div>
+        )}
+      </section>
 
-      {/* ---------- Mes y semestre ---------- */}
-      {d && (
-        <section className="px-6 mt-7">
-          <button onClick={onGoBudget} className="block w-full text-left">
-            <div className="flex justify-between items-baseline text-[15px]">
-              <span className="font-medium capitalize">{monthName}</span>
-              <span className="tnum">{money(d.spentMonth, 'EUR', { decimals: false })} <span className="text-soft text-[13px]">de {money(d.monthBudget, 'EUR', { decimals: false })}</span></span>
-            </div>
-            <Bar value={d.spentMonth / d.monthBudget} marker={d.expectedByToday / d.monthBudget} />
-            <p className="text-[13px] text-soft mt-2">
-              A este ritmo cierras en <span className="tnum">{money(d.projection, 'EUR', { decimals: false })}</span>
-              {' · '}
-              {d.projection <= d.monthBudget
-                ? <>te sobran <span className="tnum">{money(d.monthBudget - d.projection, 'EUR', { decimals: false })}</span></>
-                : <span style={{ color: 'var(--bad)' }}>te faltan <span className="tnum">{money(d.projection - d.monthBudget, 'EUR', { decimals: false })}</span></span>}
-            </p>
+      <div className="px-4 mt-9 space-y-3">
+        {/* ---------- Sin presupuesto: invitación ---------- */}
+        {!cfg.monthlyVariable && (
+          <button onClick={onGoBudget} className="liquid press w-full text-left rounded-[26px] px-5 py-5">
+            <p className="text-[17px] font-semibold">Configura tu presupuesto</p>
+            <p className="text-[14px] opacity-85 mt-1 leading-snug">Con él, la app te dice cuánto puedes gastar hoy sin arruinar el mes.</p>
           </button>
-        </section>
-      )}
-      {s && !preParis && (
-        <section className="px-6 mt-6">
-          <button onClick={onGoBudget} className="block w-full text-left">
-            <div className="flex justify-between items-baseline text-[15px]">
-              <span className="font-medium">Semestre</span>
-              <span className="tnum">{money(s.spent, 'EUR', { decimals: false })} <span className="text-soft text-[13px]">de {money(s.total, 'EUR', { decimals: false })}</span></span>
+        )}
+
+        {/* ---------- Vista previa antes de llegar ---------- */}
+        {preParis && cfg.monthlyVariable > 0 && firstPeriod && (
+          <button onClick={onGoBudget} className="glass press w-full text-left rounded-[26px] px-5 py-5">
+            <div className="flex items-center justify-between">
+              <p className="label-up">Tu presupuesto arranca el {shortDate(cfg.start).slice(0, 5)}</p>
+              <span className="text-soft opacity-70"><Icon.chevron /></span>
             </div>
-            <Bar thin value={s.spent / s.total} marker={s.elapsedFraction} />
-            <p className="text-[13px] text-soft mt-2">
-              {s.remaining >= 0
-                ? <>Te quedan <span className="tnum">{money(s.remaining, 'EUR', { decimals: false })}</span> para {s.daysLeft} {s.daysLeft === 1 ? 'día' : 'días'}</>
-                : <span style={{ color: 'var(--bad)' }}>Te pasaste del semestre por <span className="tnum">{money(-s.remaining, 'EUR', { decimals: false })}</span></span>}
-            </p>
+            <div className="flex items-end justify-between mt-3 gap-4">
+              <div>
+                <p className="display tnum text-[38px] leading-none">{short(monthBase(firstPeriod.month, cfg))}</p>
+                <p className="text-[14px] text-soft mt-1.5">para {MONTHS[Number(firstPeriod.month.slice(5)) - 1]} · {firstPeriod.days} días</p>
+              </div>
+              <div className="text-right">
+                <p className="serif text-[26px] leading-none tnum">{money(Math.round(monthBase(firstPeriod.month, cfg) / firstPeriod.days))}</p>
+                <p className="text-[13px] text-soft mt-1.5">al día</p>
+              </div>
+            </div>
           </button>
-        </section>
-      )}
+        )}
 
-      {needsBackup && (
-        <button onClick={onGoBackup} className="mx-6 mt-6 w-[calc(100%-3rem)] text-left rounded-2xl border border-line bg-card px-4 py-3.5 active:bg-line/40">
-          <p className="text-[15px] font-medium">💾 {lastBackup ? 'Hace más de 7 días que no respaldas' : 'Aún no tienes respaldo'}</p>
-          <p className="text-[13px] text-soft mt-0.5">Toca aquí y guarda una copia en iCloud o WhatsApp. Son 10 segundos.</p>
-        </button>
-      )}
+        {/* ---------- ¿Qué hago con lo que sobró? ---------- */}
+        {carry && (
+          <div className="glass rounded-[26px] p-5">
+            <p className="serif text-[24px] leading-tight">En {MONTHS[Number(carry.month.slice(5)) - 1]} te sobraron <span className="tnum not-italic font-sans font-semibold text-[21px] tracking-[-0.02em]">{money(carry.amount)}</span> 🎉</p>
+            <p className="text-[14px] text-soft mt-1">¿Qué hacemos con ellos?</p>
+            <div className="flex gap-2 mt-4">
+              <button className="liquid press h-12 flex-1 rounded-full text-[15px] font-semibold" onClick={async () => { await setCfg({ carry: { ...cfg.carry, [carry.month]: 'next' } }); toast('Lo sumé a este mes ✓') }}>
+                Pasarlo a este mes
+              </button>
+              <button className="glass press h-12 flex-1 rounded-full text-[15px] font-medium" onClick={async () => { await setCfg({ carry: { ...cfg.carry, [carry.month]: 'cushion' } }); toast('Guardado en tu colchón ✓') }}>
+                Al colchón
+              </button>
+            </div>
+          </div>
+        )}
 
-      <section className="px-6 mt-8">
-        <div className="flex items-baseline justify-between">
-          <h2 className="label-up">Últimos movimientos</h2>
-          {last5.length > 0 && <button onClick={onGoMovements} className="text-[14px] text-acc h-11 -my-3">Ver todos</button>}
+        {/* ---------- Mes y semestre ---------- */}
+        {(d || (s && !preParis)) && (
+          <div className="glass rounded-[26px] rows overflow-hidden">
+            {d && (
+              <button onClick={onGoBudget} className="block w-full text-left px-5 py-5 active:bg-[var(--track)] transition-colors">
+                <div className="flex justify-between items-baseline">
+                  <span className="label-up">{monthName}</span>
+                  <span className="text-[15px] tnum"><b className="font-semibold">{short(d.spentMonth)}</b> <span className="text-soft">/ {short(d.monthBudget)}</span></span>
+                </div>
+                <Bar value={d.spentMonth / d.monthBudget} marker={d.expectedByToday / d.monthBudget} />
+                <p className="text-[13.5px] text-soft mt-3">
+                  A este ritmo cierras en <b className="text-ink font-semibold tnum">{short(d.projection)}</b>
+                  {' · '}
+                  {d.projection <= d.monthBudget
+                    ? <>te sobran <span className="tnum" style={{ color: 'var(--ok)' }}>{short(d.monthBudget - d.projection)}</span></>
+                    : <>te faltan <span className="tnum" style={{ color: 'var(--bad)' }}>{short(d.projection - d.monthBudget)}</span></>}
+                </p>
+              </button>
+            )}
+            {s && !preParis && (
+              <button onClick={onGoBudget} className="block w-full text-left px-5 py-5 active:bg-[var(--track)] transition-colors">
+                <div className="flex justify-between items-baseline">
+                  <span className="label-up">Semestre</span>
+                  <span className="text-[15px] tnum"><b className="font-semibold">{short(s.spent)}</b> <span className="text-soft">/ {short(s.total)}</span></span>
+                </div>
+                <Bar thin value={s.spent / s.total} marker={s.elapsedFraction} />
+                <p className="text-[13.5px] text-soft mt-3">
+                  {s.remaining >= 0
+                    ? <>Te quedan <b className="text-ink font-semibold tnum">{short(s.remaining)}</b> para {s.daysLeft} {s.daysLeft === 1 ? 'día' : 'días'}</>
+                    : <span style={{ color: 'var(--bad)' }}>Te pasaste del semestre por <span className="tnum">{short(-s.remaining)}</span></span>}
+                </p>
+              </button>
+            )}
+          </div>
+        )}
+
+        {needsBackup && (
+          <button onClick={onGoBackup} className="glass press w-full text-left rounded-[26px] px-4 py-4 flex items-center gap-4">
+            <span className="h-12 w-12 shrink-0 rounded-[16px] grid place-items-center text-[22px] bg-[var(--track)]" aria-hidden>💾</span>
+            <span className="flex-1">
+              <span className="block text-[15px] font-semibold">{lastBackup ? 'Hace más de 7 días que no respaldas' : 'Aún no tienes respaldo'}</span>
+              <span className="block text-[13px] text-soft mt-0.5 leading-snug">Guarda una copia en iCloud o WhatsApp. Son 10 segundos.</span>
+            </span>
+            <span className="text-soft opacity-70"><Icon.chevron /></span>
+          </button>
+        )}
+      </div>
+
+      {/* ---------- Últimos movimientos ---------- */}
+      <section className="mt-10">
+        <div className="flex items-baseline justify-between px-6">
+          <h2 className="serif text-[28px] leading-none">Últimos movimientos</h2>
+          {last5.length > 0 && <button onClick={onGoMovements} className="text-[14px] text-acc font-medium h-11 -my-3 inline-flex items-center">Ver todos <Icon.chevron /></button>}
         </div>
         {last5.length === 0 ? (
           <Empty emoji="☕" title="Aún no hay gastos" text="Toca el + de abajo para registrar el primero. Toma menos de 5 segundos." />
         ) : (
-          <div className="mt-2 border-t border-line">
+          <div className="glass mx-4 mt-4 rounded-[26px] rows overflow-hidden">
             {last5.map((t) => <TxRow key={t.id} t={t} cat={catOf(t.categoryId)} pm={pmOf(t.paymentMethodId)} onClick={() => onEdit(t)} />)}
           </div>
         )}
@@ -219,39 +255,37 @@ export function Home({ onHelp, onEdit, onGoBackup, onGoMovements, onGoBudget }: 
 /** "¿Cómo se calcula?" con TUS números reales. */
 function ExplainSheet({ open, onClose, d, money, external }: { open: boolean; onClose: () => void; d: Daily; money: (c: number) => string; external: string[] }) {
   const mName = MONTHS[Number(d.month.slice(5)) - 1]
-  const Row = ({ label, value, strong, sub }: { label: string; value: string; strong?: boolean; sub?: string }) => (
-    <div className={`flex justify-between items-baseline py-2.5 border-b border-line ${strong ? 'font-semibold' : ''}`}>
-      <span className="text-[15px]">{label}{sub && <span className="block text-[12px] text-soft font-normal">{sub}</span>}</span>
-      <span className="tnum text-[16px]">{value}</span>
+  const Line = ({ op, label, value, strong, sub }: { op?: string; label: string; value: string; strong?: boolean; sub?: string }) => (
+    <div className={`flex justify-between items-baseline gap-3 px-4 py-3 ${strong ? 'bg-[var(--track)]' : ''}`}>
+      <span className="text-[15px] flex gap-2">
+        <span className="w-4 text-soft tnum">{op}</span>
+        <span>{label}{sub && <span className="block text-[12px] text-soft">{sub}</span>}</span>
+      </span>
+      <span className={`tnum text-[16px] ${strong ? 'font-semibold' : ''}`}>{value}</span>
     </div>
   )
   return (
     <Sheet open={open} onClose={onClose} label="Cómo se calcula el Disponible hoy">
-      <div className="overflow-y-auto px-6 pt-4 pb-8">
-        <p className="label-up">Así sale tu número</p>
-        <h2 className="text-[24px] font-semibold tracking-[-0.02em] mt-1">Disponible hoy: {money(d.available)}</h2>
-        <div className="mt-4">
-          <Row label={`Presupuesto de ${mName}`} value={money(d.monthBudget)}
+      <div className="overflow-y-auto px-5 pt-4 pb-8">
+        <p className="label-up px-1">Así sale tu número</p>
+        <h2 className="serif text-[34px] leading-tight mt-1 px-1">Disponible hoy, <span className="font-sans not-italic font-semibold tracking-[-0.03em] tnum">{money(d.available)}</span></h2>
+        <div className="glass rounded-[22px] rows overflow-hidden mt-5">
+          <Line label={`Presupuesto de ${mName}`} value={money(d.monthBudget)}
             sub={d.period.days < d.period.monthDays ? `prorrateado: ${d.period.days} de ${d.period.monthDays} días${d.carryIn ? ` · incluye ${money(d.carryIn)} del mes pasado` : ''}` : d.carryIn ? `incluye ${money(d.carryIn)} del mes pasado` : undefined} />
-          <Row label="− Lo que gastaste antes de hoy" value={money(d.spentBefore)} />
-          <Row label="= Lo que queda del mes" value={money(d.monthBudget - d.spentBefore)} />
-          <Row label="÷ Días que quedan (contando hoy)" value={String(d.daysLeft)} />
-          <Row label="= Te toca para hoy" value={money(d.allowance)} strong />
-          <Row label="− Lo que ya gastaste hoy" value={money(d.spentToday)} />
-          <Row label="= Disponible hoy" value={money(d.available)} strong />
+          <Line op="−" label="Gastado antes de hoy" value={money(d.spentBefore)} />
+          <Line op="=" label="Queda del mes" value={money(d.monthBudget - d.spentBefore)} />
+          <Line op="÷" label="Días que quedan, con hoy" value={String(d.daysLeft)} />
+          <Line op="=" label="Te toca para hoy" value={money(d.allowance)} strong />
+          <Line op="−" label="Ya gastaste hoy" value={money(d.spentToday)} />
+          <Line op="=" label="Disponible hoy" value={money(d.available)} strong />
         </div>
-        <p className="text-[14px] text-soft leading-relaxed mt-5">
-          Si hoy gastas menos, mañana te toca más; si gastas de más, se reparte entre los días que quedan. Por eso hay días de más y días de menos, y está bien.
-        </p>
-        <p className="text-[14px] text-soft leading-relaxed mt-3">
-          <b className="text-ink">No cuentan aquí:</b> los gastos fijos (renta, Navigo, teléfono){external.length ? `, lo pagado con “${external.join('”, “')}”` : ''} y lo de antes de París. Sí cuentan en el total del semestre cuando salen de tu dinero.
-        </p>
-        <p className="text-[14px] text-soft leading-relaxed mt-3">
-          <b className="text-ink">Colores:</b> verde si vas bien; ámbar si hoy te queda menos de la mitad de tu día “ideal” ({money(d.ideal)}); rojo si te pasaste.
-        </p>
-        <button onClick={onClose} className="mt-7 h-12 w-full rounded-2xl border border-line text-[16px]">Entendido</button>
+        <div className="space-y-3 mt-5 px-1 text-[14px] text-soft leading-relaxed">
+          <p>Si hoy gastas menos, mañana te toca más; si gastas de más, se reparte entre los días que quedan. Hay días de más y días de menos, y está bien.</p>
+          <p><b className="text-ink">No cuentan aquí:</b> los gastos fijos (Navigo, teléfono){external.length ? `, lo pagado con “${external.join('”, “')}”` : ''} y lo de antes de París. Sí cuentan en el semestre cuando salen de tu dinero.</p>
+          <p><b className="text-ink">Colores:</b> verde si vas bien; ámbar si hoy te queda menos de la mitad de tu día ideal ({money(d.ideal)}); rojo si te pasaste.</p>
+        </div>
+        <SecondaryButton onClick={onClose} className="mt-7">Entendido</SecondaryButton>
       </div>
     </Sheet>
   )
 }
-

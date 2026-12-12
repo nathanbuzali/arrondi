@@ -6,15 +6,15 @@ La especificación completa (fases 0–6, reglas de dinero, criterios de aceptac
 
 ## Stack
 Vite + React 19 + TypeScript, Tailwind v4 (`@tailwindcss/vite`), Dexie (IndexedDB), vite-plugin-pwa (`registerType: 'prompt'`), Vitest + fake-indexeddb.
-Fuente Inter Tight incluida (solo subconjunto latin). Hosting: GitHub Pages vía `.github/workflows/deploy.yml` (BASE_PATH = /<repo>/).
+Fuentes incluidas en `src/assets/fonts/` (Inter Variable + Instrument Serif, subconjunto latin; Inter Tight solo para generar íconos). Hosting: GitHub Pages vía `.github/workflows/deploy.yml` (BASE_PATH = /<repo>/).
 
 ## Reglas que no se rompen
 - Dinero SIEMPRE en enteros (céntimos). Redondeo bancario (`roundHalfEven`). Cada Tx guarda monto original, moneda, eurAmount, tasa, fecha y fuente de tasa.
-- Fechas como texto `AAAA-MM-DD` (fecha local). "Antes de París" = fecha < 2026-12-30.
+- Fechas como texto `AAAA-MM-DD` (fecha local). "Antes de París" = fecha < inicio del presupuesto (2 de enero de 2027, editable).
 - Nada de servidor, login, analíticas, ni números de tarjeta.
 - Nunca actualizar la app sola: aviso "Hay una versión nueva — Actualizar".
 - Inputs ≥16px, botones ≥44px, safe areas, `prefers-reduced-motion`.
-- Diseño: dirección A "Bleu Klein" (papel #F6F4EF, tinta #111, acento #1F3BD6; oscuro #0F0F10 / #6F86FF). Colores verde/ámbar/rojo solo para estado.
+- Diseño: dirección A "Bleu Klein" en vidrio líquido (papel #F3F1EC, tinta #0E0E10, acento #1F3BD6; oscuro #09090B / #5F78FF). Fuentes: Inter Variable (eje opsz) + Instrument Serif itálica para títulos. Clases en index.css: glass, glass-strong, liquid, display, serif, label-up, field, key, track/fill, status-glow. Colores verde/ámbar/rojo solo para estado.
 
 ## Estructura
 - `src/lib/money.ts` parseo/formato/conversión · `dates.ts` · `tx.ts` operaciones · `backup.ts` · `csv.ts` · `seed.ts` (categorías, formas de pago, fechas del intercambio)

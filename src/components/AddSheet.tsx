@@ -114,7 +114,8 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
     <Sheet open={open} onClose={onClose} label={editing ? 'Editar movimiento' : 'Registrar movimiento'}>
       {/* Encabezado: gasto / ingreso */}
       <div className="flex items-center justify-between px-4 pt-2">
-        <div className="flex rounded-full border border-line p-1 bg-card" role="tablist" aria-label="Tipo">
+        <div className="relative grid grid-cols-2 rounded-full p-1 bg-[var(--track)]" role="tablist" aria-label="Tipo">
+          <span aria-hidden className="absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-[var(--glass-strong)] shadow-[inset_0_1px_0_var(--glass-hi),0_2px_8px_-2px_rgba(0,0,0,0.18)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" style={{ transform: kind === 'income' ? 'translateX(100%)' : 'none' }} />
           {(['expense', 'income'] as const).map((k) => (
             <button
               key={k}
@@ -124,26 +125,27 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
                 setKind(k)
                 if (cats.find((c) => c.id === categoryId)?.kind !== k) setCategoryId(null)
               }}
-              className={`h-10 px-5 rounded-full text-[15px] font-medium ${kind === k ? 'bg-ink text-bg' : 'text-soft'}`}
+              className={`relative h-10 px-5 rounded-full text-[15px] font-semibold transition-colors ${kind === k ? 'text-ink' : 'text-soft'}`}
             >
               {k === 'expense' ? 'Gasto' : 'Ingreso'}
             </button>
           ))}
         </div>
-        <button onClick={onClose} aria-label="Cerrar" className="h-11 w-11 grid place-items-center text-soft">
+        <button onClick={onClose} aria-label="Cerrar" className="glass press h-11 w-11 rounded-full grid place-items-center text-soft">
           <Icon.close />
         </button>
       </div>
 
       <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain pb-2">
         {/* Monto */}
-        <div className="px-6 pt-5 flex items-end justify-between gap-3" aria-live="polite">
-          <div className={`tnum font-semibold tracking-[-0.045em] leading-none ${typed ? 'text-ink' : 'text-line'}`}>
-            <span className="text-[34px] align-top text-soft mr-1">{kind === 'income' ? '+€' : '€'}</span>
-            <span className="text-[68px]">{intShown || '0'}</span>
-            {decShown !== undefined && <span className="text-[34px] text-soft">,{decShown}</span>}
+        <div className="relative isolate px-6 pt-6 flex items-end justify-between gap-3" aria-live="polite">
+          <div className="status-glow" style={{ background: kind === 'income' ? 'var(--ok)' : 'var(--acc)', width: 240, height: 120, left: 0, top: 10, opacity: typed ? 0.32 : 0.12 }} />
+          <div className={`display tnum leading-[0.9] flex items-start transition-opacity ${typed ? '' : 'opacity-25'}`} style={kind === 'income' && typed ? { color: 'var(--ok)' } : undefined}>
+            <span className="text-[36px] mt-2 mr-1 opacity-50">{kind === 'income' ? '+€' : '€'}</span>
+            <span className={intShown.length > 4 ? 'text-[66px]' : 'text-[84px]'}>{intShown || '0'}</span>
+            {decShown !== undefined && <span className="text-[36px] self-end mb-2 opacity-50">,{decShown}</span>}
           </div>
-          <span className="mb-2 h-9 px-3 grid place-items-center rounded-full border border-line text-[14px] font-medium text-soft" title="Más monedas en la Fase 3">
+          <span className="glass mb-3 h-9 px-3.5 grid place-items-center rounded-full text-[13px] font-semibold tracking-[0.04em] text-soft" title="Más monedas en la Fase 3">
             EUR
           </span>
         </div>
@@ -174,7 +176,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder={kind === 'expense' ? 'Ej. Café Ten Belles' : 'Ej. Depósito de enero'}
-                  className="mt-1.5 w-full h-12 rounded-xl border border-line bg-card px-4 outline-none focus:border-acc"
+                  className="field mt-1.5 w-full h-12 rounded-2xl px-4"
                   enterKeyHint="done"
                 />
               </label>
@@ -189,7 +191,7 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
                     value={date}
                     max={addDays(today, 366)}
                     onChange={(e) => e.target.value && setDate(e.target.value)}
-                    className="h-11 flex-1 min-w-0 rounded-full border border-line bg-card px-3"
+                    className="field h-11 flex-1 min-w-0 rounded-full px-3"
                   />
                 </div>
               </div>
@@ -214,10 +216,10 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
               )}
               {editing && (
                 <div className="flex gap-2 pt-1">
-                  <button onClick={repeat} className="h-12 flex-1 rounded-xl border border-line flex items-center justify-center gap-2 text-[15px]">
+                  <button onClick={repeat} className="glass press h-12 flex-1 rounded-full flex items-center justify-center gap-2 text-[15px] font-medium">
                     <Icon.repeat /> Repetir hoy
                   </button>
-                  <button onClick={remove} className="h-12 flex-1 rounded-xl border border-line text-bad text-[15px]">
+                  <button onClick={remove} className="glass press h-12 flex-1 rounded-full text-bad text-[15px] font-medium">
                     Borrar
                   </button>
                 </div>
@@ -228,20 +230,20 @@ export function AddSheet({ open, onClose, editing }: { open: boolean; onClose: (
       </div>
 
       {/* Teclado numérico propio: siempre abierto, grande, con coma */}
-      <div className="px-3 pt-2 border-t border-line bg-bg">
-        <div className="grid grid-cols-3 gap-1">
+      <div className="px-3 pt-3">
+        <div className="grid grid-cols-3 gap-1.5">
           {keys.map((k) => (
             <button
               key={k}
               onClick={() => press(k)}
               aria-label={k === 'del' ? 'Borrar último número' : k === ',' ? 'Coma decimal' : k}
-              className="h-[52px] rounded-xl text-[26px] font-medium tnum grid place-items-center active:bg-line"
+              className="key press h-[54px] rounded-[18px] text-[27px] font-[450] tnum grid place-items-center"
             >
               {k === 'del' ? <Icon.del /> : k}
             </button>
           ))}
         </div>
-        <div className="px-1 pt-2 pb-3">
+        <div className="px-0.5 pt-3 pb-3">
           <PrimaryButton onClick={save} disabled={!canSave}>
             {!cents ? 'Escribe el monto' : !categoryId ? 'Elige una categoría' : editing ? 'Guardar cambios' : `Guardar ${money(cents)}`}
           </PrimaryButton>

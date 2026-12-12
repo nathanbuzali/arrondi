@@ -224,21 +224,21 @@ function ImportConfigSheet({ open, onClose }: { open: boolean; onClose: () => vo
         <p className="text-[15px] text-soft mt-1.5 leading-relaxed">Agrega presupuesto, formas de pago, fijos y movimientos que te preparé. <b className="text-ink">No borra nada</b> de lo que ya tienes, y si lo importas dos veces no se duplica.</p>
         {!parsed ? (
           <>
-            <button onClick={() => fileRef.current?.click()} className="mt-5 h-12 w-full rounded-2xl border border-line text-[16px]">Elegir archivo</button>
+            <button onClick={() => fileRef.current?.click()} className="mt-5 h-12 w-full glass press rounded-full text-[16px]">Elegir archivo</button>
             <input ref={fileRef} type="file" accept="application/json,.json,text/plain" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) read(await f.text()) }} />
             <p className="text-center text-[13px] text-soft my-3">o pega el texto aquí</p>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder='{"app":"arrondi-config", …}' className="w-full h-32 rounded-xl border border-line bg-card p-3 text-[14px] font-mono outline-none focus:border-acc" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder='{"app":"arrondi-config", …}' className="w-full h-32 field rounded-[20px] p-4 text-[14px] font-mono" />
             {error && <p className="text-[14px] text-bad mt-2">{error}</p>}
-            <button disabled={!text.trim()} onClick={() => read(text)} className="mt-3 h-12 w-full rounded-2xl bg-acc text-acc-ink font-semibold disabled:opacity-35">Revisar</button>
+            <button disabled={!text.trim()} onClick={() => read(text)} className="mt-3 h-12 w-full liquid press rounded-full font-semibold disabled:opacity-35">Revisar</button>
           </>
         ) : (
           <>
             <p className="label-up mt-5">Esto se va a agregar</p>
-            <ul className="mt-2 border-t border-line">
-              {summarizeConfig(parsed, (c) => money(c)).lines.map((l, i) => <li key={i} className="py-2.5 border-b border-line text-[15px]">{l}</li>)}
+            <ul className="mt-3 glass rounded-[22px] rows overflow-hidden">
+              {summarizeConfig(parsed, (c) => money(c)).lines.map((l, i) => <li key={i} className="px-4 py-3 text-[15px]">{l}</li>)}
             </ul>
             <button
-              className="mt-5 h-14 w-full rounded-2xl bg-acc text-acc-ink text-[17px] font-semibold"
+              className="mt-5 h-14 w-full liquid press rounded-full text-[17px] font-semibold"
               onClick={async () => {
                 await applyConfig(parsed)
                 const n = await generateRecurring(todayISO())
@@ -248,7 +248,7 @@ function ImportConfigSheet({ open, onClose }: { open: boolean; onClose: () => vo
             >
               Agregar a mi app
             </button>
-            <button onClick={() => setParsed(null)} className="mt-2 h-12 w-full rounded-2xl border border-line">Cancelar</button>
+            <button onClick={() => setParsed(null)} className="mt-2 h-12 w-full glass press rounded-full">Cancelar</button>
           </>
         )}
       </div>
@@ -278,12 +278,12 @@ function CategoriesPage({ onBack }: { onBack: () => void }) {
       <ScreenHeader title="Categorías" subtitle="Toca una para cambiar su nombre o emoji" onBack={onBack} />
       <div className="px-6 mt-4 flex gap-2">
         {(['expense', 'income'] as const).map((k) => (
-          <button key={k} onClick={() => setKind(k)} className={`h-11 px-4 rounded-full border text-[15px] ${kind === k ? 'bg-ink text-bg border-ink' : 'border-line'}`}>
+          <button key={k} onClick={() => setKind(k)} className={`h-11 px-4 rounded-full border text-[15px] ${kind === k ? 'liquid border-transparent font-semibold' : 'glass border-transparent'}`}>
             {k === 'expense' ? 'De gasto' : 'De ingreso'}
           </button>
         ))}
       </div>
-      <div className="mx-4 mt-4 rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">
+      <div className="mx-4 mt-4 glass rounded-[24px] rows overflow-hidden">
         {list.map((c, i) => (
           <div key={c.id} className={`flex items-center gap-2 pl-4 pr-1 min-h-[56px] ${c.hidden ? 'opacity-45' : ''}`}>
             <button className="flex-1 flex items-center gap-3 text-left py-3 min-w-0" onClick={() => setEdit(c)}>
@@ -299,7 +299,7 @@ function CategoriesPage({ onBack }: { onBack: () => void }) {
         ))}
       </div>
       <button
-        className="mx-6 mt-4 h-12 w-[calc(100%-3rem)] rounded-2xl border border-dashed border-line text-[15px]"
+        className="mx-6 mt-4 h-12 w-[calc(100%-3rem)] rounded-full border border-dashed border-[var(--glass-border)] glass press text-[15px]"
         onClick={() => setEdit({ id: '', kind, name: '', emoji: '🏷️', color: '#8A8780', order: (list.at(-1)?.order ?? 0) + 1, hidden: false })}
       >
         + Nueva categoría
@@ -327,7 +327,7 @@ function PaymentsPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="pb-36">
       <ScreenHeader title="Formas de pago" subtitle="Solo nombres. Nunca números de tarjeta." onBack={onBack} />
-      <div className="mx-4 mt-5 rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">
+      <div className="mx-4 mt-5 glass rounded-[24px] rows overflow-hidden">
         {pms.map((p) => (
           <div key={p.id} className={`flex items-center pl-4 pr-1 min-h-[56px] ${p.hidden ? 'opacity-45' : ''}`}>
             <button className="flex-1 text-left py-3" onClick={() => setEdit(p)}>{p.name}</button>
@@ -338,7 +338,7 @@ function PaymentsPage({ onBack }: { onBack: () => void }) {
         ))}
       </div>
       <button
-        className="mx-6 mt-4 h-12 w-[calc(100%-3rem)] rounded-2xl border border-dashed border-line text-[15px]"
+        className="mx-6 mt-4 h-12 w-[calc(100%-3rem)] rounded-full border border-dashed border-[var(--glass-border)] glass press text-[15px]"
         onClick={() => setEdit({ id: '', name: '', order: (pms.at(-1)?.order ?? 0) + 1, hidden: false })}
       >
         + Nueva forma de pago
@@ -364,17 +364,17 @@ function NameEditor({ title, initialName, initialEmoji, onSave, onCancel }: { ti
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center px-6" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-[var(--scrim)]" onClick={onCancel} />
-      <div className="relative w-full max-w-sm rounded-3xl bg-bg p-6">
+      <div className="relative w-full max-w-sm rounded-[30px] glass-strong p-6">
         <h2 className="text-[19px] font-semibold">{title}</h2>
         <div className="flex gap-2 mt-4">
           {initialEmoji !== undefined && (
-            <input aria-label="Emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} className="w-14 h-12 rounded-xl border border-line bg-card text-center text-[22px]" />
+            <input aria-label="Emoji" value={emoji} onChange={(e) => setEmoji(e.target.value)} className="w-14 h-12 field rounded-2xl text-center text-[22px]" />
           )}
-          <input aria-label="Nombre" autoFocus value={name} onChange={(e) => setName(e.target.value)} className="flex-1 min-w-0 h-12 rounded-xl border border-line bg-card px-4 outline-none focus:border-acc" />
+          <input aria-label="Nombre" autoFocus value={name} onChange={(e) => setName(e.target.value)} className="flex-1 min-w-0 h-12 field rounded-2xl px-4" />
         </div>
         <div className="mt-5 flex flex-col gap-2">
-          <button disabled={!name.trim()} onClick={() => onSave(name.trim(), emoji.trim() || '🏷️')} className="h-12 rounded-2xl bg-acc text-acc-ink font-semibold disabled:opacity-35">Guardar</button>
-          <button onClick={onCancel} className="h-12 rounded-2xl border border-line">Cancelar</button>
+          <button disabled={!name.trim()} onClick={() => onSave(name.trim(), emoji.trim() || '🏷️')} className="h-12 liquid press rounded-full font-semibold disabled:opacity-35">Guardar</button>
+          <button onClick={onCancel} className="h-12 glass press rounded-full">Cancelar</button>
         </div>
       </div>
     </div>
@@ -401,9 +401,9 @@ function HelpPage({ onBack, onTopic }: { onBack: () => void; onTopic: (t: HelpTo
   return (
     <div className="pb-36">
       <ScreenHeader title="Preguntas frecuentes" onBack={onBack} />
-      <div className="mx-6 mt-4 border-t border-line">
+      <div className="mx-4 mt-4 glass rounded-[24px] rows overflow-hidden">
         {FAQ.map((f, i) => (
-          <div key={i} className="border-b border-line">
+          <div key={i} className="px-1">
             <button onClick={() => setOpen(open === i ? null : i)} className="w-full min-h-[56px] py-3 flex items-center justify-between gap-3 text-left text-[16px]" aria-expanded={open === i}>
               <span>{f.q}</span>
               <span className={`text-soft transition-transform ${open === i ? 'rotate-90' : ''}`}><Icon.chevron /></span>
@@ -413,7 +413,7 @@ function HelpPage({ onBack, onTopic }: { onBack: () => void; onTopic: (t: HelpTo
         ))}
       </div>
       <h2 className="label-up px-6 mt-8 mb-2">Ayuda de cada pantalla</h2>
-      <div className="mx-4 rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">
+      <div className="mx-4 glass rounded-[24px] rows overflow-hidden">
         {(['home', 'budget', 'movements', 'trips', 'backup'] as const).map((t) => (
           <Row key={t} onClick={() => onTopic(t)}>{HELP[t].title}</Row>
         ))}

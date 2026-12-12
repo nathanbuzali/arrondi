@@ -21,7 +21,7 @@ function MoneyField({ label, value, onSave, hint, placeholder }: { label: string
     <label className="block px-4 py-3">
       <span className="text-[15px]">{label}</span>
       {hint && <span className="block text-[13px] text-soft">{hint}</span>}
-      <span className="mt-2 flex items-center h-12 rounded-xl border border-line bg-bg px-3 focus-within:border-acc">
+      <span className="mt-2 flex items-center h-12 field rounded-2xl px-4 focus-within:border-acc">
         <span className="text-soft mr-1">€</span>
         <input
           inputMode="decimal"
@@ -168,7 +168,7 @@ export function BudgetPage({ onBack, onHelp }: { onBack: () => void; onHelp?: ()
         <div className="overflow-y-auto pb-6">
           <h2 className="px-6 pt-4 text-[22px] font-semibold">Topes por categoría</h2>
           <p className="px-6 text-[14px] text-soft mt-1">Déjalo vacío para no poner tope.</p>
-          <div className="mx-4 mt-3 rounded-2xl border border-line bg-card divide-y divide-line">
+          <div className="mx-4 mt-3 glass rounded-[24px] rows">
             {cats.map((c) => (
               <MoneyField key={c.id} label={`${c.emoji} ${c.name}`} value={cfg.categoryBudgets[c.id] ?? 0} placeholder="sin tope"
                 onSave={(v) => {
@@ -199,7 +199,7 @@ function RecurringEditor({ rule, onClose, onSaved }: { rule: RecurringRule; onCl
   const cats = allCats.filter((c) => c.kind === r.kind && !c.hidden)
   const amount = parseAmount(amountText) ?? 0
   const set = (p: Partial<RecurringRule>) => setR((x) => ({ ...x, ...p }))
-  const field = 'mt-1.5 w-full h-12 rounded-xl border border-line bg-card px-3 outline-none focus:border-acc'
+  const field = 'mt-1.5 w-full h-12 field rounded-2xl px-4'
 
   const save = async () => {
     if (!amount || !r.note.trim()) return
@@ -213,9 +213,9 @@ function RecurringEditor({ rule, onClose, onSaved }: { rule: RecurringRule; onCl
     <Sheet open onClose={onClose} label="Gasto fijo o ingreso recurrente">
       <div className="overflow-y-auto px-6 pt-3 pb-8 space-y-4">
         <h2 className="text-[22px] font-semibold">{rule.id ? 'Editar' : 'Nuevo'} {r.kind === 'income' ? 'ingreso' : 'gasto fijo'}</h2>
-        <div className="flex rounded-full border border-line p-1 bg-card w-max">
+        <div className="flex rounded-full p-1 bg-[var(--track)] w-max">
           {(['expense', 'income'] as TxKind[]).map((k) => (
-            <button key={k} onClick={() => set({ kind: k, categoryId: k === 'income' ? 'in-parents' : 'transport' })} className={`h-10 px-5 rounded-full text-[15px] ${r.kind === k ? 'bg-ink text-bg' : 'text-soft'}`}>
+            <button key={k} onClick={() => set({ kind: k, categoryId: k === 'income' ? 'in-parents' : 'transport' })} className={`h-10 px-5 rounded-full text-[15px] font-semibold ${r.kind === k ? 'bg-[var(--glass-strong)] shadow-sm text-ink' : 'text-soft'}`}>
               {k === 'expense' ? 'Gasto fijo' : 'Ingreso'}
             </button>
           ))}
@@ -264,11 +264,11 @@ function RecurringEditor({ rule, onClose, onSaved }: { rule: RecurringRule; onCl
             <input type="checkbox" checked={r.active} onChange={(e) => set({ active: e.target.checked })} className="h-6 w-6 accent-[var(--acc)]" />
           </label>
         )}
-        <button disabled={!amount || !r.note.trim()} onClick={save} className="h-14 w-full rounded-2xl bg-acc text-acc-ink text-[17px] font-semibold disabled:opacity-35">
+        <button disabled={!amount || !r.note.trim()} onClick={save} className="h-14 w-full liquid press rounded-full text-[17px] font-semibold disabled:opacity-35">
           Guardar
         </button>
         {rule.id && (
-          <button onClick={async () => { await db.recurring.delete(rule.id); onClose() }} className="h-12 w-full rounded-2xl border border-line text-bad">
+          <button onClick={async () => { await db.recurring.delete(rule.id); onClose() }} className="h-12 w-full glass press rounded-full text-bad">
             Borrar regla <span className="text-[13px] text-soft">(lo ya registrado se queda)</span>
           </button>
         )}
