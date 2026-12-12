@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { db, type Tx } from './db'
 import { seedIfEmpty } from './lib/seed'
-import { useSetting } from './lib/hooks'
+import { generateRecurring } from './lib/recurring'
+import { useSetting, useToday } from './lib/hooks'
 import { Icon, ToastProvider } from './components/ui'
 import { AddSheet } from './components/AddSheet'
 import { HelpSheet, type HelpTopic } from './components/Help'
@@ -34,9 +35,15 @@ export default function App() {
   const [help, setHelp] = useState<HelpTopic | null>(null)
   const [theme] = useSetting<'auto' | 'light' | 'dark'>('theme', 'auto')
   const [moreKey, setMoreKey] = useState(0)
+  const [morePage, setMorePage] = useState<'root' | 'budget'>('root')
+  const today = useToday()
+
+  // Registra los fijos e ingresos recurrentes que ya tocaban (al abrir y al cambiar de día).
+  useEffect(() => {
+    seedIfEmpty(db).then(() => generateRecurring(today)).catch(() => {})
+  }, [today])
 
   useEffect(() => {
-    seedIfEmpty(db)
     // Pedimos al navegador que no borre los datos para liberar espacio (si lo permite, sin preguntarte).
     navigator.storage?.persist?.().catch(() => {})
   }, [])
@@ -48,8 +55,9 @@ export default function App() {
   }, [theme])
 
   const edit = (t: Tx) => setSheet({ open: true, editing: t })
-  const go = (t: Tab) => {
-    if (t === 'more' && tab === 'more') setMoreKey((k) => k + 1) // tocar "Más" otra vez regresa al menú
+  const go = (t: Tab, page: 'root' | 'budget' = 'root') => {
+    setMorePage(page)
+    if (t === 'more') setMoreKey((k) => k + 1) // tocar "Más" otra vez regresa al menú
     setTab(t)
     window.scrollTo(0, 0)
   }
@@ -65,10 +73,10 @@ export default function App() {
     <ToastProvider>
       <UpdateBanner />
       <main className="mx-auto max-w-[520px] min-h-full">
-        {tab === 'home' && <Home onHelp={() => setHelp('home')} onEdit={edit} onGoBackup={() => go('more')} onGoMovements={() => go('movements')} />}
+        {tab === 'home' && <Home onHelp={() => setHelp('home')} onEdit={edit} onGoBackup={() => go('more')} onGoMovements={() => go('movements')} onGoBudget={() => go('more', 'budget')} />}
         {tab === 'movements' && <Movements onHelp={() => setHelp('movements')} onEdit={edit} />}
         {tab === 'trips' && <Trips onHelp={() => setHelp('trips')} />}
-        {tab === 'more' && <More key={moreKey} onHelp={() => setHelp('more')} onHelpTopic={setHelp} />}
+        {tab === 'more' && <More key={moreKey} initialPage={morePage} onHelp={() => setHelp('more')} onHelpTopic={setHelp} />}
       </main>
 
       <nav className="fixed inset-x-0 bottom-0 z-30 bg-bg/95 backdrop-blur border-t border-line pb-safe" aria-label="Navegación principal">

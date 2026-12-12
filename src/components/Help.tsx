@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Sheet } from './ui'
 
-export type HelpTopic = 'home' | 'movements' | 'trips' | 'more' | 'backup'
+export type HelpTopic = 'home' | 'movements' | 'trips' | 'more' | 'backup' | 'budget'
 
 const H = ({ children }: { children: ReactNode }) => <h3 className="text-[17px] font-semibold mt-6 mb-1.5 tracking-[-0.01em]">{children}</h3>
 const Pp = ({ children }: { children: ReactNode }) => <p className="text-[15px] leading-relaxed text-ink/85 mt-2">{children}</p>
@@ -11,13 +11,34 @@ export const HELP: Record<HelpTopic, { title: string; body: ReactNode }> = {
     title: 'Inicio',
     body: (
       <>
-        <Pp>Aquí ves de un vistazo cómo vas.</Pp>
-        <H>“Gastado en este mes”</H>
-        <Pp>Es la suma de todos tus <b>gastos</b> con fecha de este mes, en euros. Los ingresos (lo que te depositan) no se restan aquí: se muestran aparte.</Pp>
-        <H>“Antes de París”</H>
-        <Pp>Todo lo que tenga fecha anterior al 30 de diciembre de 2026 (vuelo, visa, compras para el viaje) se junta en su propio apartado. Cuenta en lo que te costó el intercambio, pero no en el mes de enero.</Pp>
-        <H>¿Y el “Disponible hoy”?</H>
-        <Pp>Llega en la siguiente versión, cuando configures tu presupuesto. Te dirá cuánto puedes gastar hoy sin arruinar el mes.</Pp>
+        <Pp>Aquí ves en 3 segundos cómo vas.</Pp>
+        <H>Disponible hoy</H>
+        <Pp>Lo que puedes gastar hoy en el día a día sin arruinar el mes. Se calcula así: <b>(presupuesto del mes − lo que gastaste antes de hoy) ÷ días que quedan del mes contando hoy</b>, y a eso se le resta lo que ya gastaste hoy.</Pp>
+        <Pp>Ejemplo: en febrero tienes €1,000. Al 10 llevas €320 gastados. Quedan €680 para 19 días: te tocan €35.79 hoy. Si ya gastaste €6 en un café, tu Disponible hoy es €29.79.</Pp>
+        <Pp>Toca el número para ver la cuenta con tus cifras reales. Verde = vas bien; ámbar = hoy te queda poco; rojo = te pasaste (y mañana se reparte entre los días que quedan).</Pp>
+        <H>Barra del mes</H>
+        <Pp>Lo azul es lo que llevas gastado. La rayita negra marca dónde “deberías” ir hoy si gastaras parejo. Si lo azul pasa la rayita, vas más rápido de lo planeado.</Pp>
+        <H>Proyección</H>
+        <Pp>(Lo que llevas ÷ días transcurridos) × días del mes. Te dice cómo cerrarías el mes si sigues a este ritmo.</Pp>
+        <H>Semestre</H>
+        <Pp>Todo lo que sale de TU dinero durante el intercambio (día a día, fijos y viajes) contra tu total del semestre. Lo que pagan tus papás directo no se resta.</Pp>
+        <H>Qué NO cuenta en el Disponible hoy</H>
+        <Pp>Gastos fijos (Navigo, teléfono), lo “Pagado por mis papás” y lo de antes de París.</Pp>
+      </>
+    ),
+  },
+  budget: {
+    title: 'Presupuesto',
+    body: (
+      <>
+        <Pp><b>Al mes, en el día a día:</b> lo que puedes gastar en comida, cafés, salidas, compras y transporte suelto. Es lo que alimenta tu Disponible hoy.</Pp>
+        <Pp><b>Total del semestre:</b> todo lo que sale de tu dinero durante el intercambio, viajes incluidos.</Pp>
+        <H>Meses incompletos</H>
+        <Pp>Llegas el 2 de enero y te vas el 15 de mayo: esos meses reciben solo la parte de los días que estás (enero 30/31, mayo 15/31).</Pp>
+        <H>Fijos y recurrentes</H>
+        <Pp>Defínelos una vez y se registran solos el día que toca. Si borras uno que se registró solo, no vuelve a aparecer ese mes.</Pp>
+        <H>Lo que sobra</H>
+        <Pp>Al empezar cada mes, si te sobró dinero, eliges: pasarlo al mes nuevo (más Disponible hoy) o guardarlo en tu colchón.</Pp>
       </>
     ),
   },

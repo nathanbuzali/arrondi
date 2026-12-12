@@ -23,9 +23,11 @@ Fuente Inter Tight incluida (solo subconjunto latin). Hosting: GitHub Pages vía
 - `scripts/icons.mjs` genera íconos · `scripts/shots.mjs` recorre la app con Playwright, toma capturas y prueba modo sin internet.
 
 ## Comandos
-`npm test` · `npm run build` · `npx vite preview --port 4173` y luego `node scripts/shots.mjs` (capturas en `shots/`, W/H configurables).
+`npm test` · `npm run build` · `npx vite preview --port 4173` y luego `node scripts/shots.mjs` (capturas en `shots/`, W/H configurables) o `CONFIG=<config.json> node scripts/shots-fase2.mjs` (simula fechas con el reloj de Playwright).
 
 ## Estado
 - Fase 1 (base usable) hecha: registrar/editar/borrar/deshacer/repetir, ingresos, movimientos con búsqueda y filtros, categorías y formas de pago editables, respaldo/restauración JSON, CSV, offline, modo claro/oscuro/automático, formato de números mx/eu.
-- Pendiente: Fase 2 (Disponible hoy, presupuestos, prorrateos, fijos recurrentes, configuración guiada), 3 (multimoneda Frankfurter + viajes), 4 (compartidos con Frida), 5 (estadísticas, tour, modo discreto, deslizar para editar, plantillas), 6 (revisión final, MANUAL.md).
-- Nathan aún no ha dado: presupuesto total/mensual, monto de renta (se divide 50/50 con Frida), montos del depósito de sus papás.
+- Fase 2 hecha: `src/lib/budget.ts` (Disponible hoy, prorrateo, proyección, semestre, sobrantes → siguiente mes o colchón, topes por categoría), `recurring.ts` (reglas mensuales o de pago único, idempotente, recuerda los borrados), `config.ts` (Importar configuración: agrega sin borrar), pantalla Presupuesto en Más. Formas de pago con `external: true` (ej. "Pagado por mis papás") no cuentan en presupuesto ni semestre. Llegada: 2 de enero de 2027 (editable).
+- La configuración PERSONAL de Nathan (montos) NUNCA va en el repositorio (es público): se le entrega por chat y la importa en Más → Importar configuración.
+- Pendiente: asistente de configuración paso a paso (si se quiere; hoy está la pantalla Presupuesto + importar), 3 (multimoneda Frankfurter + viajes), 4 (compartidos con Frida), 5 (estadísticas, tour, modo discreto, deslizar para editar, plantillas), 6 (revisión final, MANUAL.md).
+- Sus ingresos recurrentes llegan en MXN: en Fase 3, permitir reglas en MXN con tipo de cambio.

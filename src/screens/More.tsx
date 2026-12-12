@@ -7,8 +7,14 @@ import type { NumberStyle } from '../lib/money'
 import { useCategories, usePaymentMethods, useSetting } from '../lib/hooks'
 import { Confirm, Group, Icon, Row, ScreenHeader, useToast } from '../components/ui'
 import { HELP, type HelpTopic } from '../components/Help'
+import { BudgetPage } from './Budget'
+import { applyConfig, ConfigError, parseConfig, summarizeConfig, type ConfigFile } from '../lib/config'
+import { generateRecurring } from '../lib/recurring'
+import { todayISO } from '../lib/dates'
+import { useMoney } from '../lib/hooks'
+import { Sheet } from '../components/ui'
 
-type Page = 'root' | 'categories' | 'payments' | 'help'
+type Page = 'root' | 'categories' | 'payments' | 'help' | 'budget'
 
 /** Guarda un archivo: abre el menú de compartir del iPhone si se puede; si no, lo descarga. */
 async function shareFile(name: string, content: string, type: string): Promise<'shared' | 'downloaded' | 'cancelled'> {
@@ -30,8 +36,9 @@ async function shareFile(name: string, content: string, type: string): Promise<'
   return 'downloaded'
 }
 
-export function More({ onHelp, onHelpTopic }: { onHelp: () => void; onHelpTopic: (t: HelpTopic) => void }) {
-  const [page, setPage] = useState<Page>('root')
+export function More({ onHelp, onHelpTopic, initialPage = 'root' }: { onHelp: () => void; onHelpTopic: (t: HelpTopic) => void; initialPage?: Page }) {
+  const [page, setPage] = useState<Page>(initialPage)
+  if (page === 'budget') return <BudgetPage onBack={() => setPage('root')} onHelp={() => onHelpTopic('budget')} />
   if (page === 'categories') return <CategoriesPage onBack={() => setPage('root')} />
   if (page === 'payments') return <PaymentsPage onBack={() => setPage('root')} />
   if (page === 'help') return <HelpPage onBack={() => setPage('root')} onTopic={onHelpTopic} />
@@ -47,6 +54,7 @@ function MoreRoot({ onHelp, go, onBackupHelp }: { onHelp: () => void; go: (p: Pa
   const [pending, setPending] = useState<{ backup: Backup; summary: BackupSummary } | null>(null)
   const [wipeStep, setWipeStep] = useState(0)
   const [persisted, setPersisted] = useState<boolean | null>(null)
+  const [importOpen, setImportOpen] = useState(false)
 
   useEffect(() => {
     navigator.storage?.persisted?.().then(setPersisted).catch(() => setPersisted(null))
@@ -85,8 +93,8 @@ function MoreRoot({ onHelp, go, onBackupHelp }: { onHelp: () => void; go: (p: Pa
   }
 
   const wipe = async () => {
-    await db.transaction('rw', [db.transactions, db.categories, db.paymentMethods, db.settings], async () => {
-      await Promise.all([db.transactions.clear(), db.categories.clear(), db.paymentMethods.clear(), db.settings.clear()])
+    await db.transaction('rw', [db.transactions, db.categories, db.paymentMethods, db.settings, db.recurring], async () => {
+      await Promise.all([db.transactions.clear(), db.categories.clear(), db.paymentMethods.clear(), db.settings.clear(), db.recurring.clear()])
     })
     await seedIfEmpty(db)
     setWipeStep(0)
@@ -99,6 +107,16 @@ function MoreRoot({ onHelp, go, onBackupHelp }: { onHelp: () => void; go: (p: Pa
   return (
     <div className="pb-36">
       <ScreenHeader title="Más" onHelp={onHelp} />
+
+      <Group title="Dinero">
+        <Row onClick={() => go('budget')}>
+          <span>
+            <span className="block">Presupuesto y gastos fijos</span>
+            <span className="block text-[13px] text-soft">Mensual, semestre, recurrentes, topes</span>
+          </span>
+        </Row>
+        <Row onClick={() => setImportOpen(true)}>Importar configuración</Row>
+      </Group>
 
       <Group
         title="Respaldo"
@@ -155,6 +173,7 @@ function MoreRoot({ onHelp, go, onBackupHelp }: { onHelp: () => void; go: (p: Pa
 
       <p className="text-center text-[12px] text-soft mt-10">Arrondi · versión {__APP_VERSION__} · sin servidor, sin cuentas, sin rastreadores</p>
 
+      <ImportConfigSheet open={importOpen} onClose={() => setImportOpen(false)} />
       <Confirm
         open={!!pending}
         title="¿Restaurar este respaldo?"
@@ -178,6 +197,62 @@ function MoreRoot({ onHelp, go, onBackupHelp }: { onHelp: () => void; go: (p: Pa
       <Confirm open={wipeStep === 1} title="¿Borrar todos los datos?" text="Se borrarán todos tus gastos, ingresos y ajustes de este teléfono." confirmLabel="Sí, continuar" danger onCancel={() => setWipeStep(0)} onConfirm={() => setWipeStep(2)} />
       <Confirm open={wipeStep === 2} title="Última confirmación" text="Esto NO se puede deshacer. ¿Seguro que ya exportaste un respaldo?" confirmLabel="Borrar todo para siempre" danger onCancel={() => setWipeStep(0)} onConfirm={wipe} />
     </div>
+  )
+}
+
+/* ---------------- Importar configuración ---------------- */
+function ImportConfigSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const money = useMoney()
+  const toast = useToast()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [text, setText] = useState('')
+  const [parsed, setParsed] = useState<ConfigFile | null>(null)
+  const [error, setError] = useState('')
+  const close = () => { setText(''); setParsed(null); setError(''); onClose() }
+  const read = (t: string) => {
+    try {
+      setParsed(parseConfig(t))
+      setError('')
+    } catch (e) {
+      setError(e instanceof ConfigError ? e.message : 'No se pudo leer.')
+    }
+  }
+  return (
+    <Sheet open={open} onClose={close} label="Importar configuración">
+      <div className="overflow-y-auto px-6 pt-4 pb-8">
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Importar configuración</h2>
+        <p className="text-[15px] text-soft mt-1.5 leading-relaxed">Agrega presupuesto, formas de pago, fijos y movimientos que te preparé. <b className="text-ink">No borra nada</b> de lo que ya tienes, y si lo importas dos veces no se duplica.</p>
+        {!parsed ? (
+          <>
+            <button onClick={() => fileRef.current?.click()} className="mt-5 h-12 w-full rounded-2xl border border-line text-[16px]">Elegir archivo</button>
+            <input ref={fileRef} type="file" accept="application/json,.json,text/plain" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) read(await f.text()) }} />
+            <p className="text-center text-[13px] text-soft my-3">o pega el texto aquí</p>
+            <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder='{"app":"arrondi-config", …}' className="w-full h-32 rounded-xl border border-line bg-card p-3 text-[14px] font-mono outline-none focus:border-acc" />
+            {error && <p className="text-[14px] text-bad mt-2">{error}</p>}
+            <button disabled={!text.trim()} onClick={() => read(text)} className="mt-3 h-12 w-full rounded-2xl bg-acc text-acc-ink font-semibold disabled:opacity-35">Revisar</button>
+          </>
+        ) : (
+          <>
+            <p className="label-up mt-5">Esto se va a agregar</p>
+            <ul className="mt-2 border-t border-line">
+              {summarizeConfig(parsed, (c) => money(c)).lines.map((l, i) => <li key={i} className="py-2.5 border-b border-line text-[15px]">{l}</li>)}
+            </ul>
+            <button
+              className="mt-5 h-14 w-full rounded-2xl bg-acc text-acc-ink text-[17px] font-semibold"
+              onClick={async () => {
+                await applyConfig(parsed)
+                const n = await generateRecurring(todayISO())
+                close()
+                toast(n ? `Configuración lista ✓ · ${n} movimientos registrados` : 'Configuración lista ✓')
+              }}
+            >
+              Agregar a mi app
+            </button>
+            <button onClick={() => setParsed(null)} className="mt-2 h-12 w-full rounded-2xl border border-line">Cancelar</button>
+          </>
+        )}
+      </div>
+    </Sheet>
   )
 }
 
@@ -310,8 +385,11 @@ function NameEditor({ title, initialName, initialEmoji, onSave, onCancel }: { ti
 const FAQ: { q: string; a: string }[] = [
   { q: '¿Cómo registro un gasto rápido?', a: 'Toca el + grande de abajo, escribe el monto en el teclado, toca una categoría y Guardar. Las categorías que más usas aparecen primero. La forma de pago se queda con la última que usaste.' },
   { q: '¿Me equivoqué, cómo lo arreglo?', a: 'Justo después de guardar aparece un aviso con “Deshacer”. Si ya pasó, ve a Movimientos, toca el gasto y cámbialo o bórralo.' },
-  { q: '¿Qué es un gasto fijo?', a: 'Algo que pagas cada mes sí o sí: renta, Navigo mensual, plan del teléfono. Cuando llegue el presupuesto, los fijos no contarán contra tu “Disponible hoy” (porque ya sabes que vienen), pero sí contra el total del semestre.' },
-  { q: '¿Qué es “Antes de París”?', a: 'Todo lo que tenga fecha anterior al 30 de diciembre de 2026: vuelo, visa, compras para el viaje. Se suma aparte para que no te arruine el presupuesto de enero.' },
+  { q: '¿Qué es un gasto fijo?', a: 'Algo que pagas cada mes sí o sí: Navigo, plan del teléfono. Los defines una vez en Más → Presupuesto y se registran solos. No cuentan contra tu “Disponible hoy” (porque ya sabes que vienen), pero sí contra el total del semestre.' },
+  { q: '¿Cómo se calcula el “Disponible hoy”?', a: 'Presupuesto del mes − lo que gastaste antes de hoy, dividido entre los días que quedan del mes (contando hoy), menos lo que ya gastaste hoy. Si un día gastas poco, los siguientes te toca más; si gastas mucho, se reparte. Toca el número en Inicio para verlo con tus cifras reales.' },
+  { q: '¿Qué es “Antes de París”?', a: 'Todo lo que tenga fecha anterior a tu llegada (2 de enero): vuelo, escuela, compras para el viaje. Se suma aparte para que no te arruine el presupuesto de enero. Puedes cambiar la fecha en Más → Presupuesto.' },
+  { q: '¿Por qué enero y mayo tienen menos presupuesto?', a: 'Porque no estás el mes completo: llegas el 2 de enero (30 de 31 días) y te vas el 15 de mayo (15 de 31). Cada uno recibe la parte proporcional de tu presupuesto mensual.' },
+  { q: '¿Qué es “Pagado por mis papás”?', a: 'Una forma de pago para lo que pagan ellos directo (renta, vuelo, escuela). Se registra para que sepas cuánto cuesta tu intercambio, pero no se resta de tu presupuesto ni de tu “Disponible hoy”.' },
   { q: '¿Qué pasa si pierdo el teléfono?', a: 'Si exportaste un respaldo, no pasa nada: instalas Arrondi en el teléfono nuevo, vas a Más → Restaurar respaldo y eliges el archivo. Por eso conviene respaldar cada semana.' },
   { q: '¿Funciona sin internet?', a: 'Sí. Una vez instalada, abre y guarda gastos en modo avión, en el metro o en los Alpes. Lo único que usará internet (en la siguiente versión) es el tipo de cambio.' },
   { q: '¿Cómo actualizo la app?', a: 'Solo ábrela con internet. Si hay una versión nueva, verás un aviso arriba: “Hay una versión nueva — Actualizar”. Nunca se actualiza sola mientras registras algo.' },
@@ -336,7 +414,7 @@ function HelpPage({ onBack, onTopic }: { onBack: () => void; onTopic: (t: HelpTo
       </div>
       <h2 className="label-up px-6 mt-8 mb-2">Ayuda de cada pantalla</h2>
       <div className="mx-4 rounded-2xl border border-line bg-card divide-y divide-line overflow-hidden">
-        {(['home', 'movements', 'trips', 'backup'] as const).map((t) => (
+        {(['home', 'budget', 'movements', 'trips', 'backup'] as const).map((t) => (
           <Row key={t} onClick={() => onTopic(t)}>{HELP[t].title}</Row>
         ))}
       </div>

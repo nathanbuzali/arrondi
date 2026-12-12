@@ -78,8 +78,8 @@ describe('fechas', () => {
     expect(relativeDay('2027-01-14', '2027-01-15')).toBe('Ayer')
   })
   it('antes de París', () => {
-    expect(isBeforeParis({ date: '2026-12-29' })).toBe(true)
-    expect(isBeforeParis({ date: '2026-12-30' })).toBe(false)
+    expect(isBeforeParis({ date: '2027-01-01' })).toBe(true) // día del vuelo
+    expect(isBeforeParis({ date: '2027-01-02' })).toBe(false) // llegada
   })
 })
 

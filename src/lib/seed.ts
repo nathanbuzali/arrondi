@@ -1,7 +1,7 @@
 import type { ArrondiDB, Category, PaymentMethod } from '../db'
 
-/** Fecha de llegada a París: lo anterior cuenta como "Antes de París". */
-export const EXCHANGE_START = '2026-12-30'
+/** Fechas por defecto del intercambio (editables en Presupuesto). Lo anterior a la llegada cuenta como "Antes de París". */
+export const EXCHANGE_START = '2027-01-02'
 export const EXCHANGE_END = '2027-05-15'
 
 const EXPENSE_CATEGORIES: [string, string, string, string][] = [

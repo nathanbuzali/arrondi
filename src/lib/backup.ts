@@ -1,9 +1,9 @@
 // Respaldo: un archivo .json con TODO lo que hay en la app. Restaurarlo deja la app idéntica.
-import type { ArrondiDB, Category, PaymentMethod, Setting, Tx } from '../db'
+import type { ArrondiDB, Category, PaymentMethod, RecurringRule, Setting, Tx } from '../db'
 import { shortDate } from './dates'
 
 export const BACKUP_APP = 'arrondi'
-export const BACKUP_VERSION = 1
+export const BACKUP_VERSION = 2 // v2 agrega los recurrentes
 
 export interface Backup {
   app: typeof BACKUP_APP
@@ -14,21 +14,23 @@ export interface Backup {
     categories: Category[]
     paymentMethods: PaymentMethod[]
     settings: Setting[]
+    recurring: RecurringRule[]
   }
 }
 
 export async function createBackup(db: ArrondiDB, now = new Date()): Promise<Backup> {
-  const [transactions, categories, paymentMethods, settings] = await Promise.all([
+  const [transactions, categories, paymentMethods, settings, recurring] = await Promise.all([
     db.transactions.toArray(),
     db.categories.toArray(),
     db.paymentMethods.toArray(),
     db.settings.toArray(),
+    db.recurring.toArray(),
   ])
   return {
     app: BACKUP_APP,
     version: BACKUP_VERSION,
     exportedAt: now.toISOString(),
-    data: { transactions, categories, paymentMethods, settings },
+    data: { transactions, categories, paymentMethods, settings, recurring },
   }
 }
 
@@ -50,6 +52,7 @@ export function parseBackup(text: string): Backup {
     throw new BackupError('Este respaldo es de una versión más nueva de la app. Actualiza Arrondi primero.')
   }
   const d = b.data
+  if (d.recurring === undefined) d.recurring = [] // respaldos de la versión 1
   for (const k of ['transactions', 'categories', 'paymentMethods', 'settings'] as const) {
     if (!Array.isArray(d[k])) throw new BackupError('El respaldo está incompleto o dañado.')
   }
@@ -83,17 +86,19 @@ export function summarizeBackup(b: Backup): BackupSummary {
 
 /** Reemplaza TODO lo actual por el contenido del respaldo, en una sola operación. */
 export async function restoreBackup(db: ArrondiDB, b: Backup): Promise<void> {
-  await db.transaction('rw', [db.transactions, db.categories, db.paymentMethods, db.settings], async () => {
+  await db.transaction('rw', [db.transactions, db.categories, db.paymentMethods, db.settings, db.recurring], async () => {
     await Promise.all([
       db.transactions.clear(),
       db.categories.clear(),
       db.paymentMethods.clear(),
       db.settings.clear(),
+      db.recurring.clear(),
     ])
     await db.transactions.bulkAdd(b.data.transactions)
     await db.categories.bulkAdd(b.data.categories)
     await db.paymentMethods.bulkAdd(b.data.paymentMethods)
     await db.settings.bulkAdd(b.data.settings)
+    await db.recurring.bulkAdd(b.data.recurring)
   })
 }
 

@@ -2,6 +2,7 @@ import { db as defaultDb, uid, type ArrondiDB, type Tx, type TxKind } from '../d
 import type { Currency } from './money'
 import type { ISODate } from './dates'
 import { EXCHANGE_START } from './seed'
+import { addSkip, removeSkip } from './recurring'
 
 export interface TxInput {
   kind: TxKind
@@ -50,7 +51,10 @@ export async function updateTx(id: string, input: TxInput, db: ArrondiDB = defau
   const before = await db.transactions.get(id)
   if (!before) throw new Error('Ese movimiento ya no existe')
   const fresh = buildTx(input)
-  const after: Tx = { ...fresh, id, createdAt: before.createdAt, updatedAt: Date.now() }
+  const after: Tx = {
+    ...fresh, id, createdAt: before.createdAt, updatedAt: Date.now(),
+    recurringKey: before.recurringKey, recurringId: before.recurringId,
+  }
   await db.transactions.put(after)
   return { before, after }
 }
@@ -58,19 +62,25 @@ export async function updateTx(id: string, input: TxInput, db: ArrondiDB = defau
 /** Borra y devuelve el movimiento borrado para poder deshacer. */
 export async function deleteTx(id: string, db: ArrondiDB = defaultDb): Promise<Tx | undefined> {
   const t = await db.transactions.get(id)
-  if (t) await db.transactions.delete(id)
+  if (t) {
+    await db.transactions.delete(id)
+    // Si lo generó un recurrente, recordamos que lo borraste para no volver a crearlo.
+    if (t.recurringKey) await addSkip(t.recurringKey, db)
+  }
   return t
 }
 
 /** Deshacer: vuelve a poner el movimiento exactamente como estaba. */
 export async function restoreTx(t: Tx, db: ArrondiDB = defaultDb): Promise<void> {
   await db.transactions.put(t)
+  if (t.recurringKey) await removeSkip(t.recurringKey, db)
 }
 
 /** "Repetir": mismo gasto, fecha nueva (hoy por defecto). */
 export async function repeatTx(t: Tx, date: ISODate, db: ArrondiDB = defaultDb): Promise<Tx> {
   return addTx(
     {
+      // (la copia ya no es "recurrente": es un gasto normal)
       kind: t.kind, amount: t.amount, currency: t.currency, categoryId: t.categoryId, note: t.note,
       date, paymentMethodId: t.paymentMethodId, tripId: t.tripId, isFixed: t.isFixed,
     },
@@ -78,7 +88,7 @@ export async function repeatTx(t: Tx, date: ISODate, db: ArrondiDB = defaultDb):
   )
 }
 
-export const isBeforeParis = (t: Pick<Tx, 'date'>) => t.date < EXCHANGE_START
+export const isBeforeParis = (t: Pick<Tx, 'date'>, start: string = EXCHANGE_START) => t.date < start
 
 export interface Totals {
   expense: number
