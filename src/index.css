@@ -1,0 +1,123 @@
+@import 'tailwindcss';
+@import '@fontsource/inter-tight/latin-400.css';
+@import '@fontsource/inter-tight/latin-500.css';
+@import '@fontsource/inter-tight/latin-600.css';
+
+/* Dirección visual A · "Bleu Klein": papel, tinta y un solo acento azul. */
+:root {
+  --bg: #f6f4ef;
+  --ink: #111111;
+  --soft: #6b6862;
+  --line: #dedad2;
+  --card: #ffffff;
+  --acc: #1f3bd6;
+  --acc-ink: #ffffff;
+  --ok: #1e7a4c;
+  --warn: #a8660b;
+  --bad: #c0392b;
+  --scrim: rgba(17, 17, 17, 0.35);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: #0f0f10;
+    --ink: #f2f0ea;
+    --soft: #8f8c86;
+    --line: #2a2a2c;
+    --card: #18181a;
+    --acc: #6f86ff;
+    --acc-ink: #0f0f10;
+    --ok: #4cc38a;
+    --warn: #e2a63b;
+    --bad: #ff6b5b;
+    --scrim: rgba(0, 0, 0, 0.6);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: #0f0f10;
+  --ink: #f2f0ea;
+  --soft: #8f8c86;
+  --line: #2a2a2c;
+  --card: #18181a;
+  --acc: #6f86ff;
+  --acc-ink: #0f0f10;
+  --ok: #4cc38a;
+  --warn: #e2a63b;
+  --bad: #ff6b5b;
+  --scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+@theme {
+  --font-sans: 'Inter Tight', ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-line: var(--line);
+  --color-card: var(--card);
+  --color-acc: var(--acc);
+  --color-acc-ink: var(--acc-ink);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  font-size: 16px;
+}
+/* iOS hace zoom si un campo tiene letra menor a 16px: nunca. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+.label-up {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 500;
+  color: var(--soft);
+}
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes sheet-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes toast-in {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.anim-sheet { animation: sheet-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim-fade { animation: fade-in 200ms ease-out; }
+.anim-toast { animation: toast-in 200ms ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .anim-sheet, .anim-fade, .anim-toast { animation: none; }
+}
+
+.toast-wrap { bottom: calc(env(safe-area-inset-bottom) + 100px); }
+body[data-sheet] .toast-wrap { bottom: auto; top: calc(max(env(safe-area-inset-top), 12px) + 4px); }
